@@ -11,16 +11,14 @@
 <body>
 <iframe id="player" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture *; fullscreen" referrerpolicy="no-referrer"></iframe>
 <script>
-// The player's own page: it holds the server's embed and routes the player
-// bridge between it and the app, as electron/main.js does on desktop —
-// states from the frame that has the <video> (re-checked with
-// playerProtocol's cleanState), commands back to it.
+// The player's own page: it holds the server's embed and relays between the
+// in-frame script (frame.js, in the server's frames) and the app. States
+// come from third-party pages, so they're re-checked here (protocol.ts);
+// commands from the app are checked too before they reach a frame.
 (function () {
-  var TOKEN = '__LWF_TOKEN__';
-  var protocol = (function (module) {
-    /*__PLAYER_PROTOCOL__*/
-    return module.exports;
-  })({ exports: {} });
+  var TOKEN = '__ZP_TOKEN__';
+  var exports = {};
+  /*__PROTOCOL__*/
 
   var playerFrame = null;
   var autoplayUntil = 0;
@@ -28,81 +26,62 @@
   var toApp = function (c, p) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ c: c, p: p }));
   };
+  var send = function (target, message) {
+    message.zp = TOKEN;
+    try {
+      target.postMessage(message, '*');
+    } catch (e) {}
+  };
+
+  // Every frame, however deep (window.frames works across origins).
+  function eachFrame(win, fn) {
+    for (var i = 0; i < win.frames.length; i++) {
+      try {
+        fn(win.frames[i]);
+        eachFrame(win.frames[i], fn);
+      } catch (e) {}
+    }
+  }
 
   window.addEventListener('message', function (event) {
     var m = event.data;
-    if (!m || m.lwf !== TOKEN || !event.source || event.source === window) return;
+    if (!m || m.zp !== TOKEN || !event.source || event.source === window) return;
     var source = event.source;
-    if (m.t === 'invoke') {
-      var ok = m.c === 'player:should-autoplay';
-      source.postMessage({ lwf: TOKEN, t: 'reply', id: m.id, ok: ok, v: ok ? Date.now() < autoplayUntil : 'not on the phone' }, '*');
-      return;
-    }
-    if (m.t !== 'send') return;
-    switch (m.c) {
-      case 'player:state':
-        if (m.p && m.p.event === 'gone') {
-          if (source !== playerFrame) return;
-          playerFrame = null;
-          toApp('state', null);
-          return;
-        }
-        var clean = protocol.cleanState(m.p);
+    switch (m.t) {
+      case 'state': {
+        var clean = exports.checkState(m.p);
         if (!clean) return;
         if (clean.playing) autoplayUntil = 0;
         playerFrame = source;
         toApp('state', clean);
         break;
-      case 'player:problem':
-        toApp('problem', { reason: m.p && m.p.reason === 'error' ? 'error' : 'unavailable' });
+      }
+      case 'gone':
+        if (source !== playerFrame) return;
+        playerFrame = null;
+        toApp('state', null);
         break;
-      case 'fetched':
-        if (m.p && typeof m.p.id === 'number') {
-          toApp('fetched', { id: m.p.id, ok: !!m.p.ok, status: Number(m.p.status) || 0, data: m.p.ok ? String(m.p.data || '') : '' });
-        }
+      case 'problem':
+        toApp('problem', null);
         break;
-      case 'stream':
-        if (m.p && typeof m.p.url === 'string') {
-          streamFrames[String(m.p.frame || '')] = source;
-          lastStreamFrame = source;
-          toApp('stream', {
-            url: String(m.p.url).slice(0, 4096),
-            type: String(m.p.type || '').slice(0, 100),
-            size: Number(m.p.size) || 0,
-            frame: String(m.p.frame || '').slice(0, 2048),
-            ua: String(m.p.ua || '').slice(0, 512),
-          });
-        }
+      case 'hello':
+        if (Date.now() < autoplayUntil) send(source, { t: 'autoplay' });
         break;
     }
   });
 
-  // Downloads: the frame that loaded the stream fetches its pieces (shim.js).
-  var streamFrames = {};
-  var lastStreamFrame = null;
-  window.__lwfFetch = function (id, frame, url, range) {
-    var target = streamFrames[frame] || lastStreamFrame;
-    if (!target) return toApp('fetched', { id: id, ok: false, status: 0, data: '' });
-    try {
-      target.postMessage({ lwf: TOKEN, t: 'fetch', id: id, url: String(url), range: range || null }, '*');
-    } catch (e) {
-      toApp('fetched', { id: id, ok: false, status: 0, data: '' });
-    }
+  window.__zpCommand = function (raw) {
+    var command = exports.checkCommand(raw);
+    if (!command || !playerFrame) return;
+    send(playerFrame, { t: 'command', p: command });
   };
-
-  window.__lwfCommand = function (raw) {
-    var command = protocol.cleanCommand(raw);
-    if (!command || command.action === 'pip' || !playerFrame) return;
-    try {
-      playerFrame.postMessage({ lwf: TOKEN, t: 'event', c: 'player:command', p: command }, '*');
-    } catch (e) {
-      playerFrame = null;
-    }
-  };
-  window.__lwfAutoplay = function () {
+  window.__zpAutoplay = function () {
     autoplayUntil = Date.now() + 30000;
+    eachFrame(window, function (w) {
+      send(w, { t: 'autoplay' });
+    });
   };
-  window.__lwfLoad = function (url) {
+  window.__zpLoad = function (url) {
     playerFrame = null;
     toApp('state', null);
     frame.src = url;
@@ -111,8 +90,8 @@
     toApp('load', null);
   });
   var initial = '__INITIAL_URL__';
-  if ('__AUTOPLAY__' === 'yes') window.__lwfAutoplay();
-  if (initial && initial.indexOf('__') !== 0) window.__lwfLoad(initial);
+  if ('__AUTOPLAY__' === 'yes') autoplayUntil = Date.now() + 30000;
+  if (initial && initial.indexOf('__') !== 0) window.__zpLoad(initial);
 })();
 </script>
 </body>
