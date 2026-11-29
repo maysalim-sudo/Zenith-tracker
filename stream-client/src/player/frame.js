@@ -200,7 +200,10 @@
       'html[data-zp-clean] body *{visibility:hidden!important;pointer-events:none!important}' +
       'html[data-zp-clean] [data-zp-keep],html[data-zp-clean] [data-zp-keep] *{visibility:visible!important}' +
       'html[data-zp-clean] [data-zp-keep]{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;' +
-      'max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483647!important;object-fit:contain!important;background:#000!important}';
+      'max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483647!important;object-fit:contain!important;background:transparent!important}';
+    // (The kept element's background is forced transparent: on Android's
+    // WebView a background on the <video>, the server's own included, paints
+    // over the picture.)
     (document.head || document.documentElement).appendChild(style);
   }
 
