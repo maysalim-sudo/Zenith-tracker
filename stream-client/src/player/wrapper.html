@@ -22,6 +22,8 @@
 
   var playerFrame = null;
   var autoplayUntil = 0;
+  // The last clean on/off the app asked for: a new player frame gets it too.
+  var lastClean = null;
   var frame = document.getElementById('player');
   var toApp = function (c, p) {
     window.ReactNativeWebView.postMessage(JSON.stringify({ c: c, p: p }));
@@ -51,7 +53,14 @@
       case 'state': {
         var clean = exports.checkState(m.p);
         if (!clean) return;
-        if (clean.playing) autoplayUntil = 0;
+        if (clean.playing && autoplayUntil) {
+          autoplayUntil = 0;
+          // Every frame stops trying to start playback (and pressing things).
+          eachFrame(window, function (w) {
+            send(w, { t: 'autoplay-stop' });
+          });
+        }
+        if (source !== playerFrame && lastClean) send(source, { t: 'command', p: lastClean });
         playerFrame = source;
         toApp('state', clean);
         break;
@@ -62,6 +71,8 @@
         toApp('state', null);
         break;
       case 'problem':
+        // Once a frame is streaming, another frame's "not found" (an ad) doesn't count.
+        if (playerFrame) return;
         toApp('problem', null);
         break;
       case 'hello':
@@ -72,7 +83,9 @@
 
   window.__zpCommand = function (raw) {
     var command = exports.checkCommand(raw);
-    if (!command || !playerFrame) return;
+    if (!command) return;
+    if (command.action === 'clean') lastClean = command;
+    if (!playerFrame) return;
     send(playerFrame, { t: 'command', p: command });
   };
   window.__zpAutoplay = function () {
@@ -83,6 +96,7 @@
   };
   window.__zpLoad = function (url) {
     playerFrame = null;
+    lastClean = null;
     toApp('state', null);
     frame.src = url;
   };

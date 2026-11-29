@@ -70,3 +70,17 @@ test('undo for a movie marks it unwatched again', () => {
     { kind: 'status', status: 'plan_to_watch' },
   ]);
 });
+
+// Review I7: an entry that hasn't loaded (or failed) isn't "untracked"; wait and retry.
+import { shouldCheckOff } from '../src/lib/checkOff.ts';
+
+test('check-off waits until the library entry is known', () => {
+  assert.equal(shouldCheckOff({ done: false, entryKnown: false, time: 2800, duration: 3000 }), false);
+  assert.equal(shouldCheckOff({ done: false, entryKnown: true, time: 2800, duration: 3000 }), true);
+});
+
+test('check-off runs once, from 90 %', () => {
+  assert.equal(shouldCheckOff({ done: false, entryKnown: true, time: 2600, duration: 3000 }), false);
+  assert.equal(shouldCheckOff({ done: true, entryKnown: true, time: 2900, duration: 3000 }), false);
+  assert.equal(shouldCheckOff({ done: false, entryKnown: true, time: 10, duration: 0 }), false);
+});

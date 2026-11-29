@@ -7,6 +7,7 @@ import { useMovie, useTv } from '@/data/catalog';
 import { useEntry } from '@/data/library';
 import { useCheckOff, useSavePosition } from '@/data/playback';
 import { positionFor, useTitlePositions } from '@/data/positions';
+import { shouldCheckOff } from '@/lib/checkOff';
 import { episodeCode } from '@/lib/format';
 import type { MediaType } from '@/lib/types';
 import PlayerView from '@/player/PlayerView';
@@ -14,7 +15,6 @@ import type { PlayerState } from '@/player/types';
 import { colors } from '@/theme';
 
 const SAVE_EVERY_MS = 10_000;
-const CHECK_OFF_AT = 0.9;
 
 /**
  * Plays an episode or movie fullscreen, in landscape. Resumes where you
@@ -32,7 +32,7 @@ export default function PlayScreen() {
   const tv = useTv(type === 'tv' ? id : 0);
   const movie = useMovie(type === 'movie' ? id : 0);
   const details = type === 'tv' ? tv.data : movie.data;
-  const { data: entry } = useEntry(type, id);
+  const { data: entry, isSuccess: entryKnown } = useEntry(type, id);
   const positions = useTitlePositions(type, id);
   const savePosition = useSavePosition();
   const checkOff = useCheckOff();
@@ -97,7 +97,7 @@ export default function PlayScreen() {
     const wasPlaying = last.current.playing;
     last.current = { time: state.time, duration: state.duration, playing: state.playing };
     if (Date.now() - lastSaved.current >= SAVE_EVERY_MS || (wasPlaying && !state.playing)) save();
-    if (!checked.current && state.time >= CHECK_OFF_AT * state.duration) {
+    if (shouldCheckOff({ done: checked.current, entryKnown, time: state.time, duration: state.duration })) {
       checked.current = true;
       save();
       void checkOff(

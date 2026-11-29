@@ -241,16 +241,24 @@
   // ---- 5. autoplay (asked for by the app for a short while after Next episode) ----
 
   var autoplayUntil = 0;
+  var autoplayRunning = false;
+  function startAutoplay() {
+    autoplayUntil = Date.now() + 30000;
+    if (autoplayRunning) return; // one loop at a time
+    autoplayRunning = true;
+    tryAutoplay();
+  }
   function tryAutoplay() {
-    if (Date.now() > autoplayUntil) return;
-    if (video && !video.paused) {
+    if (Date.now() > autoplayUntil || (video && !video.paused)) {
       autoplayUntil = 0;
+      autoplayRunning = false;
       return;
     }
     if (video) video.play().catch(function () {});
-    else if (document.body && !document.getElementsByTagName('iframe').length) {
-      // No video yet, and this is the innermost frame: press the server's play
-      // button, the middle of its frame.
+    // No video yet: the server's own embed page (the wrapper's direct child)
+    // presses its play button, the middle of its frame. Frames inside it
+    // (ads) are never clicked.
+    else if (window.parent === window.top && document.body) {
       var el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
       if (el && el.tagName !== 'IFRAME' && typeof el.click === 'function') el.click();
     }
@@ -278,10 +286,8 @@
     if (!m || m.zp !== TOKEN) return;
     if (event.source === window.top) {
       if (m.t === 'command') apply(m.p);
-      else if (m.t === 'autoplay') {
-        autoplayUntil = Date.now() + 30000;
-        tryAutoplay();
-      }
+      else if (m.t === 'autoplay') startAutoplay();
+      else if (m.t === 'autoplay-stop') autoplayUntil = 0;
       return;
     }
     // A frame inside this one holds the stream and has cleaned itself up.

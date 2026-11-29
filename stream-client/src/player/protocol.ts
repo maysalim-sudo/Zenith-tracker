@@ -65,3 +65,38 @@ export function checkState(input: unknown): PlayerState | null {
   const showing = Number.isInteger(track) && (track as number) >= 0 && (track as number) < cleanTracks.length ? (track as number) : -1;
   return { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks: cleanTracks, track: showing };
 }
+
+/** Where the wrapper page claims to be (bridge.ts's WRAPPER_BASE_URL). */
+const WRAPPER_ORIGIN = 'https://localhost';
+const MAX_MESSAGE = 32 * 1024;
+
+export type AppMessage = { c: 'state'; p: PlayerState | null } | { c: 'problem' } | { c: 'load' };
+
+/**
+ * A message reaching the app's WebView handler. On Android every frame can
+ * call it (ads included), so only the wrapper page's own messages count, and
+ * states are checked again.
+ */
+export function checkAppMessage(data: unknown, origin: unknown): AppMessage | null {
+  if (typeof data !== 'string' || data.length > MAX_MESSAGE || typeof origin !== 'string') return null;
+  let from: string;
+  try {
+    from = new URL(origin).origin;
+  } catch {
+    return null;
+  }
+  if (from !== WRAPPER_ORIGIN) return null;
+  let message: unknown;
+  try {
+    message = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (!isObject(message)) return null;
+  if (message.c === 'problem') return { c: 'problem' };
+  if (message.c === 'load') return { c: 'load' };
+  if (message.c !== 'state') return null;
+  if (message.p === null) return { c: 'state', p: null };
+  const state = checkState(message.p);
+  return state ? { c: 'state', p: state } : null;
+}

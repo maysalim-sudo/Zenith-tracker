@@ -17,6 +17,7 @@ import { resetBrightness } from './device';
 import { setPlayerSettings, usePlayerSettings } from './playerSettings';
 import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
 import { isAllowedPlayerNavigation } from './navigation';
+import { checkAppMessage } from './protocol';
 import { colors, radius, space } from '@/theme';
 
 // After the viewer taps into the player, how long a server gets to start a
@@ -146,15 +147,13 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
-      let message: { c: string; p: unknown };
-      try {
-        message = JSON.parse(event.nativeEvent.data);
-      } catch {
-        return;
-      }
+      // Every frame can post here on Android (ads included): only the
+      // wrapper page's own, checked messages count.
+      const message = checkAppMessage(event.nativeEvent.data, event.nativeEvent.url);
+      if (!message) return;
       switch (message.c) {
         case 'state': {
-          const next = message.p as PlayerState | null;
+          const next = message.p;
           setState(next);
           callbacks.current.onState?.(next);
           if (!next) return;
@@ -169,6 +168,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           break;
         }
         case 'problem':
+          // A playing stream isn't interrupted by a "not found" from elsewhere on the page.
+          if (readyRef.current) break;
           nextServer(`${PROVIDERS[providerIndexRef.current].name} can't play this.`);
           break;
         case 'load':
@@ -188,6 +189,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   }, [fullscreen]);
   useEffect(() => () => resetBrightness(), []);
 
+  const readyRef = useRef(false);
+  readyRef.current = ready;
   const providerIndexRef = useRef(providerIndex);
   providerIndexRef.current = providerIndex;
   const serverControlsRef = useRef(serverControls);

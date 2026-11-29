@@ -41,3 +41,10 @@ export function undoPlan(before: LibraryItem | null): UndoStep[] {
   if (before.status !== 'watching') steps.push({ kind: 'status', status: before.status });
   return steps;
 }
+
+export const CHECK_OFF_AT = 0.9;
+
+/** Time to check off: past 90 %, not done yet, and the library entry is known (not still loading or failed). */
+export function shouldCheckOff(s: { done: boolean; entryKnown: boolean; time: number; duration: number }): boolean {
+  return !s.done && s.entryKnown && s.duration > 0 && s.time >= CHECK_OFF_AT * s.duration;
+}

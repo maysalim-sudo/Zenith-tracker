@@ -62,3 +62,30 @@ test('too many tracks are refused, long labels are cut', () => {
 test('a track index outside the list reads as off', () => {
   assert.equal(checkState(state({ track: 7 }))?.track, -1);
 });
+
+// Review C1: every frame (ads included) can reach the app's message handler.
+import { checkAppMessage } from '../src/player/protocol.ts';
+
+const WRAPPER = 'https://localhost';
+const good = JSON.stringify({ c: 'state', p: state() });
+
+test('the app only takes messages from the wrapper page', () => {
+  assert.equal(checkAppMessage(good, 'https://ads.example.com'), null);
+  // The listener reports an origin, sometimes with a path or trailing slash.
+  assert.ok(checkAppMessage(good, 'https://localhost/player/'));
+  assert.ok(checkAppMessage(good, WRAPPER));
+});
+
+test('forged states, unknown kinds and huge messages are dropped', () => {
+  assert.equal(checkAppMessage(JSON.stringify({ c: 'state', p: { time: 95, duration: 100, playing: true } }), WRAPPER), null);
+  assert.equal(checkAppMessage(JSON.stringify({ c: 'state', p: {} }), WRAPPER), null);
+  assert.equal(checkAppMessage(JSON.stringify({ c: 'navigate', p: 'x' }), WRAPPER), null);
+  assert.equal(checkAppMessage('not json', WRAPPER), null);
+  assert.equal(checkAppMessage(JSON.stringify({ c: 'load', p: 'x'.repeat(40000) }), WRAPPER), null);
+});
+
+test('a cleared stream, a problem and a page load pass', () => {
+  assert.deepEqual(checkAppMessage(JSON.stringify({ c: 'state', p: null }), WRAPPER), { c: 'state', p: null });
+  assert.deepEqual(checkAppMessage(JSON.stringify({ c: 'problem', p: null }), WRAPPER), { c: 'problem' });
+  assert.deepEqual(checkAppMessage(JSON.stringify({ c: 'load', p: null }), WRAPPER), { c: 'load' });
+});

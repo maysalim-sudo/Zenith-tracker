@@ -126,7 +126,9 @@ export function useEntry(mediaType: MediaType, tmdbId: number) {
     queryFn: () => api<{ item: LibraryItem | null }>(`/library/lookup/${mediaType}/${tmdbId}`).then((r) => r.item),
     enabled: scope !== 'guest' && tmdbId > 0,
   });
-  return scope === 'guest' ? { data: guestItem, isLoading: false } : { data: query.data ?? null, isLoading: query.isLoading };
+  return scope === 'guest'
+    ? { data: guestItem, isLoading: false, isSuccess: true }
+    : { data: query.data ?? null, isLoading: query.isLoading, isSuccess: query.isSuccess };
 }
 
 function guestStats(range: StatsRange, type: StatsType): Stats {
