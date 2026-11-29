@@ -103,3 +103,14 @@ test('signed out gets 401, and nonsense is refused', async () => {
   const token = await user();
   assert.equal((await call('PUT', '/positions', ep({ seconds: 4000, duration: 3000 }), token)).status, 400);
 });
+
+// Review I3: deleting the account wipes everything, positions included.
+test('deleting the account deletes its positions', async () => {
+  const reg = await call('POST', '/auth/register', { username: 'leaver', email: 'leaver@example.com', password: 'longenough' });
+  const token = reg.body.token;
+  await call('PUT', '/positions', ep(), token);
+  assert.equal(await Position.countDocuments({ userId: reg.body.user.id }), 1);
+  const res = await call('DELETE', '/auth/me', { password: 'longenough' }, token);
+  assert.equal(res.status, 200);
+  assert.equal(await Position.countDocuments({ userId: reg.body.user.id }), 0);
+});
