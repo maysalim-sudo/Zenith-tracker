@@ -11,17 +11,34 @@
     "android": {
       "package": "com.salimmay.zenith.streaming",
       "versionCode": 1,
-      "adaptiveIcon": { "backgroundColor": "#07090A", "foregroundImage": "./assets/adaptive-icon.png" },
+      "adaptiveIcon": {
+        "backgroundColor": "#07090A",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
       "expo-router",
+      "./plugins/withAdBlock",
       "./plugins/withReleaseSigning",
       "./plugins/withTrackerQuery",
-      ["expo-splash-screen", { "backgroundColor": "#07090A", "image": "./assets/splash.png", "imageWidth": 140 }],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#07090A",
+          "image": "./assets/splash.png",
+          "imageWidth": 140
+        }
+      ],
       "expo-screen-orientation"
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
