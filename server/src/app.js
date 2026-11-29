@@ -68,6 +68,7 @@ app.use('/api/auth', db, require('./routes/auth')); // mixes public and private 
 app.use('/api/library', requireAuth, db, library);
 app.use('/api/watchlist', requireAuth, db, library); // v1 path
 app.use('/api/calendar', requireAuth, db, require('./routes/calendar'));
+app.use('/api/positions', requireAuth, db, require('./routes/positions'));
 app.use('/api/trakt', requireAuth, db, require('./routes/trakt'));
 
 app.use(notFoundHandler);
