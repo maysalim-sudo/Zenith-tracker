@@ -29,6 +29,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="sign-in" />
             <Stack.Screen name="play/[type]/[id]" options={{ animation: 'fade', orientation: 'landscape' }} />
+            <Stack.Screen name="title/[type]/[id]" />
           </Stack>
           <AuthGate />
           <ToastHost />
