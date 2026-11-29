@@ -44,7 +44,8 @@ export default function SearchScreen() {
   // After typing, Best match and Trending both mean every kind, most relevant first.
   const search = useSearch(debounced, chip === 'tv' || chip === 'movie' ? chip : 'multi');
   const picks = useForYou(library);
-  const noPicks = picks.data?.pages[0]?.empty === true;
+  // No picks yet (empty library) or picks failed: Best match shows Trending.
+  const noPicks = picks.data?.pages[0]?.empty === true || picks.isError;
   // Best match falls back to Trending until the library has something to go on.
   const listName = chip === 'best' ? 'trending' : LIST_FOR[chip];
   const list = useCatalogList(listName);
@@ -58,11 +59,12 @@ export default function SearchScreen() {
       .flatMap((p) => p.results)
       .filter((r) => {
         const k = itemKey(r.mediaType, r.tmdbId);
-        if (seen.has(k)) return false;
+        // Picks never show what's already in the library (one added a moment ago included).
+        if (seen.has(k) || (showingPicks && owned.has(k))) return false;
         seen.add(k);
         return true;
       });
-  }, [active.data]);
+  }, [active.data, showingPicks, owned]);
 
   const loadMore = () => active.hasNextPage && !active.isFetchingNextPage && active.fetchNextPage();
 

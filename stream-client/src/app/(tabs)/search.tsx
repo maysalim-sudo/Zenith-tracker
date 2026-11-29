@@ -35,9 +35,10 @@ export default function Search() {
   const debounced = useDebounced(query, 300);
   const searching = debounced.trim().length > 0;
   const { data: library } = useLibrary();
+  const owned = useMemo(() => new Set((library ?? []).map((i) => itemKey(i.mediaType, i.tmdbId))), [library]);
   const search = useSearch(debounced, chip === 'tv' || chip === 'movie' ? chip : 'multi');
   const picks = useForYou(library);
-  const noPicks = picks.data?.pages[0]?.empty === true;
+  const noPicks = picks.data?.pages[0]?.empty === true || picks.isError;
   const list = useCatalogList(chip === 'best' ? 'trending' : LIST_FOR[chip]);
   const showingPicks = !searching && chip === 'best' && !noPicks;
   const active = searching ? search : showingPicks ? picks : list;
@@ -50,11 +51,11 @@ export default function Search() {
       .flatMap((p) => p.results)
       .filter((r) => {
         const k = itemKey(r.mediaType, r.tmdbId);
-        if (seen.has(k)) return false;
+        if (seen.has(k) || (showingPicks && owned.has(k))) return false;
         seen.add(k);
         return true;
       });
-  }, [active.data]);
+  }, [active.data, showingPicks, owned]);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>

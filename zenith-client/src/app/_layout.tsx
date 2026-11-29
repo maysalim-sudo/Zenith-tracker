@@ -26,7 +26,7 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'zen
 const persistOptions = {
   persister,
   maxAge: CACHE_MAX_AGE,
-  buster: 'v2', // bump when cached shapes change
+  buster: 'v3', // bump when cached shapes change (v3: catalog lists became pages)
   dehydrateOptions: {
     // Search results are throwaway; everything else that loaded fine is kept.
     shouldDehydrateQuery: (q: { state: { status: string }; queryKey: readonly unknown[] }) =>

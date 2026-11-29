@@ -31,11 +31,14 @@ export function useCatalogList(list: ListName) {
 /** Best match: personal picks from the library (works for guests too: the seeds travel in the body). */
 export function useForYou(items: LibraryItem[] | undefined) {
   const { seeds, exclude } = buildSeeds(items ?? [], new Date());
+  // Keyed on the seeds only: adding a pick doesn't refetch (the screen hides
+  // titles already in the library), and the old list stays up meanwhile.
   const key = seeds.map((s) => `${s.mediaType}:${s.tmdbId}:${s.weight}`).join(',');
   return useInfiniteQuery({
-    queryKey: ['for-you', key, exclude.length],
+    queryKey: ['for-you', key],
     staleTime: LONG,
     enabled: items !== undefined,
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       api<ForYouPage>(`/catalog/for-you?page=${pageParam}`, { method: 'POST', auth: false, body: { seeds, exclude }, signal }),

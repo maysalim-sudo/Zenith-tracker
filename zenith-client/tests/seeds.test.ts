@@ -41,3 +41,17 @@ test('a paused title rated 8 is a seed through its rating', () => {
   const { seeds } = buildSeeds([item(5, { status: 'paused', rating: 8 })], NOW);
   assert.equal(seeds[0].weight, 2);
 });
+
+// Review I1: the server takes at most 200 seeds and 2000 excludes; it only uses the top 20 seeds.
+test('only the 20 heaviest seeds are sent, heaviest first', () => {
+  const items = Array.from({ length: 250 }, (_, i) => item(i + 1, { status: 'completed', rating: i === 0 ? 10 : undefined }));
+  const { seeds } = buildSeeds(items, NOW);
+  assert.equal(seeds.length, 20);
+  assert.equal(seeds[0].tmdbId, 1);
+  assert.equal(seeds[0].weight, 3);
+});
+
+test('a huge library still sends at most 2000 excludes', () => {
+  const items = Array.from({ length: 2500 }, (_, i) => item(i + 1, { status: 'plan_to_watch' }));
+  assert.equal(buildSeeds(items, NOW).exclude.length, 2000);
+});

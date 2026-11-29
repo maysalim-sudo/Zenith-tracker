@@ -12,6 +12,9 @@ export interface Seed {
 }
 
 const RECENT_MS = 30 * 86400000;
+/** The server scores with the 20 heaviest seeds, and takes at most 2000 excludes. */
+const MAX_SEEDS = 20;
+const MAX_EXCLUDE = 2000;
 
 function weightOf(item: LibraryItem, now: Date): number | null {
   const rating = item.rating ?? 0;
@@ -30,5 +33,9 @@ export function buildSeeds(items: LibraryItem[], now: Date): { seeds: Seed[]; ex
     const weight = weightOf(item, now);
     if (weight !== null) seeds.push({ tmdbId: item.tmdbId, mediaType: item.mediaType, weight, name: item.showName });
   }
-  return { seeds, exclude: items.map((i) => ({ tmdbId: i.tmdbId, mediaType: i.mediaType })) };
+  seeds.sort((a, b) => b.weight - a.weight);
+  return {
+    seeds: seeds.slice(0, MAX_SEEDS),
+    exclude: items.slice(0, MAX_EXCLUDE).map((i) => ({ tmdbId: i.tmdbId, mediaType: i.mediaType })),
+  };
 }

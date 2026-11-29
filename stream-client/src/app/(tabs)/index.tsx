@@ -24,15 +24,16 @@ export default function Home() {
   const picks = useForYou(library.data);
   const trending = useCatalogList('trending');
 
-  const pickList = useMemo(() => (picks.data?.pages ?? []).flatMap((p) => p.results), [picks.data]);
-  const noPicks = picks.data?.pages[0]?.empty === true;
+  const owned = useMemo(() => new Set((library.data ?? []).map((i) => itemKey(i.mediaType, i.tmdbId))), [library.data]);
+  // Picks never show what's already in My list (one added a moment ago included).
+  const pickList = useMemo(() => (picks.data?.pages ?? []).flatMap((p) => p.results).filter((p) => !owned.has(itemKey(p.mediaType, p.tmdbId))), [picks.data, owned]);
+  const noPicks = picks.data?.pages[0]?.empty === true || picks.isError;
   const trendingList = flat(trending.data?.pages);
   const day = Math.floor(Date.now() / 86400000);
   const bannerPickToday = bannerPick(pickList, day);
   const banner: CatalogItem | null = bannerPickToday ?? trendingList[0] ?? null;
   const cards = useMemo(() => mergeUpNext([...(upNext.data?.watching ?? [])], recent.data ?? []), [upNext.data, recent.data]);
   const rows = useMemo(() => groupByReason(pickList), [pickList]);
-  const owned = useMemo(() => new Set((library.data ?? []).map((i) => itemKey(i.mediaType, i.tmdbId))), [library.data]);
   const { add } = useLibraryActions();
 
   const addToList = (item: CatalogItem) =>
