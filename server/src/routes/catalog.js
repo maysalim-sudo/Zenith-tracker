@@ -94,9 +94,10 @@ router.get(
 );
 
 router.get('/tv/:id', validate({ params: z.object({ id }) }), async (req, res) => {
-  const t = await tmdb.tv(req.valid.params.id, 'recommendations,credits,videos');
+  const t = await tmdb.tv(req.valid.params.id, 'recommendations,credits,videos,external_ids');
   res.json({
     ...slim(t, 'tv'),
+    imdbId: t.external_ids?.imdb_id || null,
     genres: (t.genres || []).map((g) => g.name),
     isAnime: (t.genres || []).some((g) => g.id === 16) && (t.origin_country || []).includes('JP'),
     tagline: t.tagline,
@@ -160,6 +161,7 @@ router.get('/movie/:id', validate({ params: z.object({ id }) }), async (req, res
   const m = await tmdb.movie(req.valid.params.id, 'recommendations,credits,videos');
   res.json({
     ...slim(m, 'movie'),
+    imdbId: m.imdb_id || null,
     genres: (m.genres || []).map((g) => g.name),
     tagline: m.tagline,
     status: m.status,
