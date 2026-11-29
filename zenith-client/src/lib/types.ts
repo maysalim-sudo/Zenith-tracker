@@ -29,6 +29,18 @@ export interface LibraryItem {
   createdAt?: string;
 }
 
+/** Where you stopped in Zenith Streaming (season/episode null for movies). */
+export interface PlaybackPosition {
+  _id: string;
+  tmdbId: number;
+  mediaType: MediaType;
+  season: number | null;
+  episode: number | null;
+  seconds: number;
+  duration: number;
+  updatedAt: string;
+}
+
 export interface NextEpisode {
   season: number;
   episode: number;

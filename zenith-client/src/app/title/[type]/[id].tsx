@@ -24,6 +24,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ErrorState, Skeleton, SlowHint } from '@/components/States';
 import { Text } from '@/components/Text';
+import { WatchInStreaming } from '@/components/WatchInStreaming';
 import { useMovie, useTv } from '@/data/catalog';
 import { useEntry, useLibraryActions } from '@/data/library';
 import { seasonWatchedCount } from '@/lib/progress';
@@ -123,6 +124,7 @@ export default function TitleScreen() {
                 </View>
 
                 <Actions details={details} type={type} entry={entry} />
+                {type === 'movie' ? <WatchInStreaming mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: space.md }} /> : null}
                 <Facts details={details} type={type} />
 
                 <Text variant="title" accessibilityRole="header" style={{ marginTop: space.xl }}>
