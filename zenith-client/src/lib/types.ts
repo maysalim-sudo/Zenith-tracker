@@ -68,6 +68,19 @@ export interface CatalogItem {
   isAnime?: boolean;
 }
 
+/** A Best match pick: a catalog item and the title in your library that led to it. */
+export interface Pick extends CatalogItem {
+  reason: { tmdbId: number; mediaType: MediaType; name: string };
+}
+
+export interface ForYouPage {
+  /** No seeds yet (empty library): show Trending instead. */
+  empty?: boolean;
+  page: number;
+  totalPages: number;
+  results: Pick[];
+}
+
 export interface CatalogPage {
   page: number;
   totalPages: number;
@@ -82,6 +95,7 @@ export interface CastMember {
 }
 
 interface DetailsBase extends CatalogItem {
+  imdbId?: string | null;
   genres: string[];
   tagline?: string;
   status?: string;

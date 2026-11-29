@@ -12,14 +12,16 @@ import { PressableScale } from '@/components/PressableScale';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { Text } from '@/components/Text';
 import { ZenithLoader } from '@/components/ZenithLoader';
-import { useCatalogList, useSearch } from '@/data/catalog';
+import { type ListName, useCatalogList, useForYou, useSearch } from '@/data/catalog';
 import { useLibrary, useLibraryActions } from '@/data/library';
 import { itemKey } from '@/lib/format';
-import type { CatalogItem } from '@/lib/types';
+import type { CatalogItem, Pick } from '@/lib/types';
 import { toast } from '@/store/toast';
 import { colors, radius, space } from '@/theme';
 
-type SearchType = 'multi' | 'tv' | 'movie';
+/** The chips. Before typing: Best match = personal picks, the others = trending lists. */
+type Chip = 'best' | 'trending' | 'tv' | 'movie';
+const LIST_FOR: Record<Exclude<Chip, 'best'>, ListName> = { trending: 'trending', tv: 'trending-tv', movie: 'trending-movies' };
 
 function useDebounced<T>(value: T, ms: number) {
   const [v, setV] = useState(value);
@@ -33,22 +35,26 @@ function useDebounced<T>(value: T, ms: number) {
 /** Search and add. Opens from the + button on every tab. */
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<SearchType>('multi');
+  const [chip, setChip] = useState<Chip>('best');
   const debounced = useDebounced(query, 300);
   const { data: library } = useLibrary();
   const owned = useMemo(() => new Set((library ?? []).map((i) => itemKey(i.mediaType, i.tmdbId))), [library]);
 
-  const trending = useCatalogList('trending');
-  const search = useSearch(debounced, type);
   const searching = debounced.trim().length > 0;
+  // After typing, Best match and Trending both mean every kind, most relevant first.
+  const search = useSearch(debounced, chip === 'tv' || chip === 'movie' ? chip : 'multi');
+  const picks = useForYou(library);
+  const noPicks = picks.data?.pages[0]?.empty === true;
+  // Best match falls back to Trending until the library has something to go on.
+  const listName = chip === 'best' ? 'trending' : LIST_FOR[chip];
+  const list = useCatalogList(listName);
+  const showingPicks = !searching && chip === 'best' && !noPicks;
+
+  const active = searching ? search : showingPicks ? picks : list;
 
   const results = useMemo(() => {
-    if (!searching) {
-      const all = trending.data?.results ?? [];
-      return type === 'multi' ? all : all.filter((r) => r.mediaType === type);
-    }
     const seen = new Set<string>();
-    return (search.data?.pages ?? [])
+    return ((active.data?.pages ?? []) as { results: (CatalogItem | Pick)[] }[])
       .flatMap((p) => p.results)
       .filter((r) => {
         const k = itemKey(r.mediaType, r.tmdbId);
@@ -56,9 +62,9 @@ export default function SearchScreen() {
         seen.add(k);
         return true;
       });
-  }, [searching, trending.data, search.data, type]);
+  }, [active.data]);
 
-  const active = searching ? search : trending;
+  const loadMore = () => active.hasNextPage && !active.isFetchingNextPage && active.fetchNextPage();
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -75,9 +81,10 @@ export default function SearchScreen() {
         </View>
         {/* flexShrink: 0 — otherwise the results list below squeezes this row to nothing. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.chips}>
-          <Chip label="Best match" active={type === 'multi'} onPress={() => setType('multi')} />
-          <Chip label="TV Shows" active={type === 'tv'} onPress={() => setType('tv')} />
-          <Chip label="Movies" active={type === 'movie'} onPress={() => setType('movie')} />
+          <Chip label="Best match" active={chip === 'best'} onPress={() => setChip('best')} />
+          <Chip label="Trending" active={chip === 'trending'} onPress={() => setChip('trending')} />
+          <Chip label="TV Shows" active={chip === 'tv'} onPress={() => setChip('tv')} />
+          <Chip label="Movies" active={chip === 'movie'} onPress={() => setChip('movie')} />
         </ScrollView>
 
         {active.isError ? (
@@ -93,18 +100,32 @@ export default function SearchScreen() {
             contentContainerStyle={styles.list}
             ListHeaderComponent={
               !searching ? (
-                <Text variant="heading" tone="muted" style={{ marginBottom: space.md }}>
-                  Trending now
-                </Text>
+                <View style={{ marginBottom: space.md, gap: 4 }}>
+                  <Text variant="heading" tone="muted">
+                    {showingPicks ? 'Picked for you' : chip === 'tv' ? 'Trending shows' : chip === 'movie' ? 'Trending movies' : 'Trending now'}
+                  </Text>
+                  {chip === 'best' && noPicks ? (
+                    <Text variant="caption" tone="muted">
+                      Add a few shows to get picks for you.
+                    </Text>
+                  ) : null}
+                </View>
               ) : null
             }
-            onEndReachedThreshold={0.6}
-            onEndReached={() => searching && search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
-            ListFooterComponent={search.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: space.lg }}><ZenithLoader size={32} /></View> : null}
+            // About five rows ahead, so the next page is there before you reach the end.
+            onEndReachedThreshold={1.5}
+            onEndReached={loadMore}
+            ListFooterComponent={active.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: space.lg }}><ZenithLoader size={32} /></View> : null}
             ListEmptyComponent={
               searching ? <EmptyState icon="search" title={`Nothing for "${debounced}"`} body="Check the spelling or try the original title." /> : null
             }
-            renderItem={({ item }) => <ResultRow item={item} owned={owned.has(itemKey(item.mediaType, item.tmdbId))} />}
+            renderItem={({ item }) => (
+              <ResultRow
+                item={item}
+                reason={showingPicks && 'reason' in item ? item.reason.name : undefined}
+                owned={owned.has(itemKey(item.mediaType, item.tmdbId))}
+              />
+            )}
           />
         )}
       </View>
@@ -112,7 +133,7 @@ export default function SearchScreen() {
   );
 }
 
-function ResultRow({ item, owned }: { item: CatalogItem; owned: boolean }) {
+function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean; reason?: string }) {
   const { add } = useLibraryActions();
   const [adding, setAdding] = useState(false);
   const isMovie = item.mediaType === 'movie';
@@ -143,6 +164,11 @@ function ResultRow({ item, owned }: { item: CatalogItem; owned: boolean }) {
             {item.title}
           </Text>
         </Pressable>
+        {reason ? (
+          <Text variant="caption" tone="teal" numberOfLines={1}>
+            Because you watched {reason}
+          </Text>
+        ) : null}
         <View style={styles.pills}>
           {item.isAnime && <Pill label="Anime" />}
           {item.year && <Pill label={String(item.year)} />}
