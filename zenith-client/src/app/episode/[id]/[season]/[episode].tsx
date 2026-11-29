@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Badge } from '@/components/Chip';
 import { Loading } from '@/components/States';
 import { Text } from '@/components/Text';
+import { WatchInStreaming } from '@/components/WatchInStreaming';
 import { useSeason, useTv } from '@/data/catalog';
 import { useEntry, useLibraryActions } from '@/data/library';
 import { episodeCode, parseDay, relativeDay, still } from '@/lib/format';
@@ -79,6 +80,9 @@ export default function EpisodeSheet() {
             <Text tone="muted" style={{ marginTop: space.md }}>
               {ep.overview}
             </Text>
+          ) : null}
+          {aired ? (
+            <WatchInStreaming mediaType="tv" tmdbId={tvId} season={seasonNumber} episode={episodeNumber} style={{ marginTop: space.xl }} />
           ) : null}
           {entry && aired && (
             <Button

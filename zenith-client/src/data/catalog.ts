@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { CatalogPage, MovieDetails, SeasonDetails, TvDetails } from '@/lib/types';
+import { buildSeeds } from '@/lib/seeds';
+import type { CatalogPage, ForYouPage, LibraryItem, MovieDetails, SeasonDetails, TvDetails } from '@/lib/types';
 
 export type ListName =
   | 'trending'
@@ -15,11 +16,32 @@ export type ListName =
 
 const LONG = 30 * 60_000;
 
+/** A list that keeps loading as you scroll (TMDB pages of 20). */
 export function useCatalogList(list: ListName) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['catalog', list],
     staleTime: LONG,
-    queryFn: ({ signal }) => api<CatalogPage>(`/catalog/lists/${list}`, { auth: false, signal }),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => api<CatalogPage>(`/catalog/lists/${list}?page=${pageParam}`, { auth: false, signal }),
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+  });
+}
+
+/** Best match: personal picks from the library (works for guests too: the seeds travel in the body). */
+export function useForYou(items: LibraryItem[] | undefined) {
+  const { seeds, exclude } = buildSeeds(items ?? [], new Date());
+  // Keyed on the seeds only: adding a pick doesn't refetch (the screen hides
+  // titles already in the library), and the old list stays up meanwhile.
+  const key = seeds.map((s) => `${s.mediaType}:${s.tmdbId}:${s.weight}`).join(',');
+  return useInfiniteQuery({
+    queryKey: ['for-you', key],
+    staleTime: LONG,
+    enabled: items !== undefined,
+    placeholderData: keepPreviousData,
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      api<ForYouPage>(`/catalog/for-you?page=${pageParam}`, { method: 'POST', auth: false, body: { seeds, exclude }, signal }),
+    getNextPageParam: (last) => (!last.empty && last.page < last.totalPages ? last.page + 1 : undefined),
   });
 }
 

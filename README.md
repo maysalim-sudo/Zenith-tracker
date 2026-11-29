@@ -11,14 +11,17 @@ and never miss a premiere — with or without an account.
 
 <!-- Badges: replace the placeholders once CI and the license are in place -->
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](./LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/salimmay/Zenith-tracker/ci.yml?branch=main)](https://github.com/salimmay/Zenith-tracker/actions)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#-contributing)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-lightgrey)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-57-000020)
 
 </div>
 
-![Hero Image](./public/screenshot.png)
+![Zenith: Up Next, Library, Upcoming and Stats](docs/screenshots/overview.png)
+
+| Up Next | Library | Upcoming | Stats |
+| --- | --- | --- | --- |
+| ![Up Next with one-tap check-offs](docs/screenshots/upnext.webp) | ![The library, filtered by type and status](docs/screenshots/library.webp) | ![The release calendar](docs/screenshots/upcoming.webp) | ![Watch-time stats](docs/screenshots/stats.webp) |
 
 > **Zenith** turns "where was I in that show?" into a single tap. Your Up Next list always shows the exact
 > next episode, how many are left, and when the next one airs.
@@ -83,7 +86,7 @@ and never miss a premiere — with or without an account.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/salimmay/Zenith-tracker.git
+git clone https://github.com/maysalim-sudo/Zenith-tracker.git
 cd Zenith-tracker
 ```
 
@@ -205,6 +208,9 @@ zenith/
 │   │   ├── routes/           # auth, library, catalog, calendar, trakt
 │   │   └── services/         # Library, watch history, Trakt sync
 │   └── test/                 # Unit + API integration tests
+├── site/                     # Astro launch site: landing, privacy, support, app-ads.txt (Firebase Hosting)
+├── marketing/store-assets/   # Remotion project that renders the Google Play listing visuals
+├── docs/                     # Release notes, plans, screenshots
 └── zenith-client/            # Expo app (Android, iOS, Web)
     ├── app.json              # Expo config, icons, plugins
     ├── assets/               # App icons, splash, brand SVG
@@ -233,7 +239,7 @@ Contributions of every size are welcome — bug reports, ideas, copy fixes and c
    ```
 4. **Open a pull request** describing *what* changed and *why*. Screenshots or a short screen recording help a lot for UI changes.
 
-> Found a bug but don't have time to fix it? [Open an issue](https://github.com/salimmay/Zenith-tracker/issues) — a clear description of what happened is already a big help.
+> Found a bug but don't have time to fix it? [Open an issue](https://github.com/maysalim-sudo/Zenith-tracker/issues) — a clear description of what happened is already a big help.
 
 ---
 

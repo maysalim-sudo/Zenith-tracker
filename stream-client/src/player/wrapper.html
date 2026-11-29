@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="player" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture *; fullscreen" referrerpolicy="no-referrer"></iframe>
+<script>
+// The player's own page: it holds the server's embed and relays between the
+// in-frame script (frame.js, in the server's frames) and the app. States
+// come from third-party pages, so they're re-checked here (protocol.ts);
+// commands from the app are checked too before they reach a frame.
+(function () {
+  var TOKEN = '__ZP_TOKEN__';
+  var exports = {};
+  /*__PROTOCOL__*/
+
+  var playerFrame = null;
+  var autoplayUntil = 0;
+  // The last clean on/off the app asked for: a new player frame gets it too.
+  var lastClean = null;
+  var frame = document.getElementById('player');
+  var toApp = function (c, p) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ c: c, p: p }));
+  };
+  var send = function (target, message) {
+    message.zp = TOKEN;
+    try {
+      target.postMessage(message, '*');
+    } catch (e) {}
+  };
+
+  // Every frame, however deep (window.frames works across origins).
+  function eachFrame(win, fn) {
+    for (var i = 0; i < win.frames.length; i++) {
+      try {
+        fn(win.frames[i]);
+        eachFrame(win.frames[i], fn);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('message', function (event) {
+    var m = event.data;
+    if (!m || m.zp !== TOKEN || !event.source || event.source === window) return;
+    var source = event.source;
+    switch (m.t) {
+      case 'state': {
+        var clean = exports.checkState(m.p);
+        if (!clean) return;
+        if (clean.playing && autoplayUntil) {
+          autoplayUntil = 0;
+          // Every frame stops trying to start playback (and pressing things).
+          eachFrame(window, function (w) {
+            send(w, { t: 'autoplay-stop' });
+          });
+        }
+        if (source !== playerFrame && lastClean) send(source, { t: 'command', p: lastClean });
+        playerFrame = source;
+        toApp('state', clean);
+        break;
+      }
+      case 'gone':
+        if (source !== playerFrame) return;
+        playerFrame = null;
+        toApp('state', null);
+        break;
+      case 'problem':
+        // Once a frame is streaming, another frame's "not found" (an ad) doesn't count.
+        if (playerFrame) return;
+        toApp('problem', null);
+        break;
+      case 'hello':
+        if (Date.now() < autoplayUntil) send(source, { t: 'autoplay' });
+        break;
+    }
+  });
+
+  window.__zpCommand = function (raw) {
+    var command = exports.checkCommand(raw);
+    if (!command) return;
+    if (command.action === 'clean') lastClean = command;
+    if (!playerFrame) return;
+    send(playerFrame, { t: 'command', p: command });
+  };
+  window.__zpAutoplay = function () {
+    autoplayUntil = Date.now() + 30000;
+    eachFrame(window, function (w) {
+      send(w, { t: 'autoplay' });
+    });
+  };
+  window.__zpLoad = function (url) {
+    playerFrame = null;
+    lastClean = null;
+    toApp('state', null);
+    frame.src = url;
+  };
+  frame.addEventListener('load', function () {
+    toApp('load', null);
+  });
+  var initial = '__INITIAL_URL__';
+  if ('__AUTOPLAY__' === 'yes') autoplayUntil = Date.now() + 30000;
+  if (initial && initial.indexOf('__') !== 0) window.__zpLoad(initial);
+})();
+</script>
+</body>
+</html>

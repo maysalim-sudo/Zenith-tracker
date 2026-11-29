@@ -5,6 +5,8 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const tmdb = require('../lib/tmdb');
+const { matchKind } = require('../lib/recommend');
+const { scorePicks, topGenres, topSeeds, keyOf } = require('../lib/forYou');
 const progress = require('../lib/progress');
 const library = require('../services/library');
 const { upcomingEpisodes } = require('./calendar');
@@ -94,9 +96,10 @@ router.get(
 );
 
 router.get('/tv/:id', validate({ params: z.object({ id }) }), async (req, res) => {
-  const t = await tmdb.tv(req.valid.params.id, 'recommendations,credits,videos');
+  const t = await tmdb.tv(req.valid.params.id, 'recommendations,credits,videos,external_ids');
   res.json({
     ...slim(t, 'tv'),
+    imdbId: t.external_ids?.imdb_id || null,
     genres: (t.genres || []).map((g) => g.name),
     isAnime: (t.genres || []).some((g) => g.id === 16) && (t.origin_country || []).includes('JP'),
     tagline: t.tagline,
@@ -130,9 +133,33 @@ router.get('/tv/:id', validate({ params: z.object({ id }) }), async (req, res) =
       profilePath: c.profile_path,
     })),
     trailerKey: (t.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer')?.key || null,
-    recommendations: (t.recommendations?.results || []).slice(0, 12).map((r) => slim(r, 'tv')),
+    recommendations: await recommendationsFor(t),
   });
 });
+
+const REC_SIZE = 12;
+
+// TMDB's list, with the same kind of title first (anime for anime, live
+// action otherwise); topped up from "similar" and then discover when TMDB's
+// list is short on that kind.
+async function recommendationsFor(t) {
+  const isAnime = (t.genres || []).some((g) => g.id === 16) && (t.origin_country || []).includes('JP');
+  const lists = [(t.recommendations?.results || []).map((r) => slim(r, 'tv'))];
+  const sameKind = (list) => list.filter((r) => r.isAnime === isAnime && r.tmdbId !== t.id).length;
+  if (sameKind(lists[0]) < REC_SIZE) {
+    const similar = await tmdb.get(`/tv/${t.id}/similar`, {}, tmdb.TTL.show).catch(() => null);
+    lists.push((similar?.results || []).map((r) => slim(r, 'tv')));
+  }
+  if (sameKind(lists.flat()) < REC_SIZE) {
+    const main = (t.genres || []).map((g) => g.id).find((g) => g !== 16);
+    const params = isAnime
+      ? { with_genres: main ? `16,${main}` : '16', with_origin_country: 'JP', sort_by: 'popularity.desc' }
+      : { ...(main ? { with_genres: String(main) } : {}), without_genres: '16', sort_by: 'popularity.desc' };
+    const discover = await tmdb.get('/discover/tv', params, tmdb.TTL.show).catch(() => null);
+    lists.push((discover?.results || []).map((r) => slim(r, 'tv')));
+  }
+  return matchKind(isAnime, lists, t.id, REC_SIZE);
+}
 
 router.get(
   '/tv/:id/season/:season',
@@ -160,6 +187,7 @@ router.get('/movie/:id', validate({ params: z.object({ id }) }), async (req, res
   const m = await tmdb.movie(req.valid.params.id, 'recommendations,credits,videos');
   res.json({
     ...slim(m, 'movie'),
+    imdbId: m.imdb_id || null,
     genres: (m.genres || []).map((g) => g.name),
     tagline: m.tagline,
     status: m.status,
@@ -175,6 +203,46 @@ router.get('/movie/:id', validate({ params: z.object({ id }) }), async (req, res
     recommendations: (m.recommendations?.results || []).slice(0, 12).map((r) => slim(r, 'movie')),
   });
 });
+
+// ─── Personal picks ("Best match") ──────────────────────────────────────────
+
+const PICKS_PER_PAGE = 20;
+const mediaType = z.enum(['tv', 'movie']);
+
+router.post(
+  '/for-you',
+  validate({
+    query: z.object({ page }),
+    body: z.object({
+      seeds: z
+        .array(z.object({ tmdbId: id, mediaType, weight: z.number().min(0).max(10), name: z.string().max(200) }))
+        .max(200),
+      exclude: z.array(z.object({ tmdbId: id, mediaType })).max(2000),
+    }),
+  }),
+  async (req, res) => {
+    const { seeds, exclude } = req.valid.body;
+    if (seeds.length === 0) return res.json({ empty: true, page: 1, totalPages: 0, results: [] });
+
+    const used = topSeeds(seeds);
+    const lists = await tmdb.mapLimit(used, 4, (s) =>
+      tmdb.get(`/${s.mediaType}/${s.tmdbId}/recommendations`, { page: 1 }, tmdb.TTL.show)
+    );
+    const recs = new Map(
+      used.map((s, i) => [keyOf(s.mediaType, s.tmdbId), lists[i] instanceof Error ? [] : lists[i]?.results || []])
+    );
+    const picks = scorePicks(used, recs, new Set(exclude.map((e) => keyOf(e.mediaType, e.tmdbId))), topGenres(used, recs));
+
+    const p = req.valid.query.page;
+    res.json({
+      page: p,
+      totalPages: Math.ceil(picks.length / PICKS_PER_PAGE),
+      results: picks
+        .slice((p - 1) * PICKS_PER_PAGE, p * PICKS_PER_PAGE)
+        .map((pick) => ({ ...slim(pick.item, pick.mediaType), reason: pick.reason })),
+    });
+  }
+);
 
 // ─── Guest progress (same engine the account routes use) ─────────────────────
 

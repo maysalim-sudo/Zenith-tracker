@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   css,
@@ -15,7 +15,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { daysUntil, episodeCode, plural, relativeDay } from '@/lib/format';
+import { positionFor, useRecentPositions, useStreamingInstalled } from '@/data/positions';
 import type { UpNextEntry } from '@/lib/types';
+import { positionLabel, positionShare, watchUrl } from '@/lib/watchLink';
 import { colors, cssEase, radius, space } from '@/theme';
 import { Badge } from './Chip';
 import { Poster } from './Poster';
@@ -60,6 +62,10 @@ function UpNextCardBase({ entry, onWatch }: Props) {
   const posterWidth = compact ? 80 : POSTER;
   const canWatch = Boolean(next?.aired);
   const waiting = entry.status === 'waiting';
+  // Where you stopped in the next episode, if you started it in Zenith Streaming.
+  const { data: recent } = useRecentPositions();
+  const resume = next ? positionFor(recent, 'tv', show.tmdbId, next.season, next.episode) : undefined;
+  const streaming = useStreamingInstalled();
 
   const x = useSharedValue(0);
   const start = useSharedValue(0);
@@ -180,6 +186,15 @@ function UpNextCardBase({ entry, onWatch }: Props) {
               </Text>
             </Pressable>
 
+            {resume && next ? (
+              <View style={styles.resumeRow} accessibilityLabel={`${episodeCode(next.season, next.episode)}, ${positionLabel(resume.seconds)}`}>
+                <Text variant="caption" tone="teal" style={{ fontWeight: '700' }} numberOfLines={1}>
+                  {episodeCode(next.season, next.episode)} · {positionLabel(resume.seconds)}
+                </Text>
+                <ProgressBar value={positionShare(resume.seconds, resume.duration)} height={3} tone="teal" style={{ flex: 1 }} />
+              </View>
+            ) : null}
+
             <View style={styles.progressRow}>
               <ProgressBar value={total ? watched / total : 0} height={6} tone={waiting ? 'muted' : 'teal'} style={{ flex: 1 }} />
               <Text variant="caption" tone="faint" style={styles.count}>
@@ -220,6 +235,17 @@ function UpNextCardBase({ entry, onWatch }: Props) {
                   </Text>
                 )}
               </View>
+              {!waiting && streaming && canWatch && next && (
+                <PressableScale
+                  onPress={() => Linking.openURL(watchUrl('tv', show.tmdbId, next.season, next.episode))}
+                  scale={0.9}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Watch ${episodeCode(next.season, next.episode)} in Zenith Streaming`}
+                  style={motion.check}
+                >
+                  <Ionicons name="play" size={20} color={colors.teal} />
+                </PressableScale>
+              )}
               {!waiting && (
                 <PressableScale
                   onPress={commit}
@@ -254,6 +280,7 @@ const styles = StyleSheet.create({
     paddingLeft: space.lg,
   },
   revealInner: { alignItems: 'center', gap: 4 },
+  resumeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
   card: {
     flexDirection: 'row',
     gap: space.lg,
