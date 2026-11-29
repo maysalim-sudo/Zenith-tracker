@@ -102,3 +102,39 @@ test('a live-action page keeps at most 2 anime and skips the extra lookups when 
   assert.equal(res.body.recommendations.length, 12);
   assert.equal(lookups, 0);
 });
+
+test('for-you: no seeds means empty, so the app can show Trending instead', async () => {
+  const res = await call('POST', '/catalog/for-you', { seeds: [], exclude: [] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { empty: true, page: 1, totalPages: 0, results: [] });
+});
+
+test('for-you: picks come slimmed, with their reason, 20 a page', async () => {
+  const recs = Array.from({ length: 25 }, (_, i) => ({
+    id: 700 + i,
+    name: `Pick ${i}`,
+    media_type: 'tv',
+    genre_ids: [18],
+    vote_count: 100,
+    popularity: 100 - i,
+  }));
+  stub.get['/tv/5/recommendations'] = { results: recs };
+  const body = { seeds: [{ tmdbId: 5, mediaType: 'tv', weight: 2, name: 'Dark' }], exclude: [{ tmdbId: 700, mediaType: 'tv' }] };
+
+  const p1 = await call('POST', '/catalog/for-you?page=1', body);
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.results.length, 20);
+  assert.equal(p1.body.totalPages, 2);
+  assert.equal(p1.body.results[0].tmdbId, 701);
+  assert.equal(p1.body.results[0].title, 'Pick 1');
+  assert.deepEqual(p1.body.results[0].reason, { tmdbId: 5, mediaType: 'tv', name: 'Dark' });
+
+  const p2 = await call('POST', '/catalog/for-you?page=2', body);
+  assert.equal(p2.body.results.length, 4);
+});
+
+test('for-you: oversized bodies are refused', async () => {
+  const seeds = Array.from({ length: 201 }, (_, i) => ({ tmdbId: i + 1, mediaType: 'tv', weight: 1, name: 'x' }));
+  const res = await call('POST', '/catalog/for-you', { seeds, exclude: [] });
+  assert.equal(res.status, 400);
+});

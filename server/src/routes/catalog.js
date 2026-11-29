@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const tmdb = require('../lib/tmdb');
 const { matchKind } = require('../lib/recommend');
+const { scorePicks, topGenres, topSeeds, keyOf } = require('../lib/forYou');
 const progress = require('../lib/progress');
 const library = require('../services/library');
 const { upcomingEpisodes } = require('./calendar');
@@ -202,6 +203,46 @@ router.get('/movie/:id', validate({ params: z.object({ id }) }), async (req, res
     recommendations: (m.recommendations?.results || []).slice(0, 12).map((r) => slim(r, 'movie')),
   });
 });
+
+// ─── Personal picks ("Best match") ──────────────────────────────────────────
+
+const PICKS_PER_PAGE = 20;
+const mediaType = z.enum(['tv', 'movie']);
+
+router.post(
+  '/for-you',
+  validate({
+    query: z.object({ page }),
+    body: z.object({
+      seeds: z
+        .array(z.object({ tmdbId: id, mediaType, weight: z.number().min(0).max(10), name: z.string().max(200) }))
+        .max(200),
+      exclude: z.array(z.object({ tmdbId: id, mediaType })).max(2000),
+    }),
+  }),
+  async (req, res) => {
+    const { seeds, exclude } = req.valid.body;
+    if (seeds.length === 0) return res.json({ empty: true, page: 1, totalPages: 0, results: [] });
+
+    const used = topSeeds(seeds);
+    const lists = await tmdb.mapLimit(used, 4, (s) =>
+      tmdb.get(`/${s.mediaType}/${s.tmdbId}/recommendations`, { page: 1 }, tmdb.TTL.show)
+    );
+    const recs = new Map(
+      used.map((s, i) => [keyOf(s.mediaType, s.tmdbId), lists[i] instanceof Error ? [] : lists[i]?.results || []])
+    );
+    const picks = scorePicks(used, recs, new Set(exclude.map((e) => keyOf(e.mediaType, e.tmdbId))), topGenres(used, recs));
+
+    const p = req.valid.query.page;
+    res.json({
+      page: p,
+      totalPages: Math.ceil(picks.length / PICKS_PER_PAGE),
+      results: picks
+        .slice((p - 1) * PICKS_PER_PAGE, p * PICKS_PER_PAGE)
+        .map((pick) => ({ ...slim(pick.item, pick.mediaType), reason: pick.reason })),
+    });
+  }
+);
 
 // ─── Guest progress (same engine the account routes use) ─────────────────────
 
