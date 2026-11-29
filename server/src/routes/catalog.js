@@ -5,6 +5,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const tmdb = require('../lib/tmdb');
+const { matchKind } = require('../lib/recommend');
 const progress = require('../lib/progress');
 const library = require('../services/library');
 const { upcomingEpisodes } = require('./calendar');
@@ -131,9 +132,33 @@ router.get('/tv/:id', validate({ params: z.object({ id }) }), async (req, res) =
       profilePath: c.profile_path,
     })),
     trailerKey: (t.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer')?.key || null,
-    recommendations: (t.recommendations?.results || []).slice(0, 12).map((r) => slim(r, 'tv')),
+    recommendations: await recommendationsFor(t),
   });
 });
+
+const REC_SIZE = 12;
+
+// TMDB's list, with the same kind of title first (anime for anime, live
+// action otherwise); topped up from "similar" and then discover when TMDB's
+// list is short on that kind.
+async function recommendationsFor(t) {
+  const isAnime = (t.genres || []).some((g) => g.id === 16) && (t.origin_country || []).includes('JP');
+  const lists = [(t.recommendations?.results || []).map((r) => slim(r, 'tv'))];
+  const sameKind = (list) => list.filter((r) => r.isAnime === isAnime && r.tmdbId !== t.id).length;
+  if (sameKind(lists[0]) < REC_SIZE) {
+    const similar = await tmdb.get(`/tv/${t.id}/similar`, {}, tmdb.TTL.show).catch(() => null);
+    lists.push((similar?.results || []).map((r) => slim(r, 'tv')));
+  }
+  if (sameKind(lists.flat()) < REC_SIZE) {
+    const main = (t.genres || []).map((g) => g.id).find((g) => g !== 16);
+    const params = isAnime
+      ? { with_genres: main ? `16,${main}` : '16', with_origin_country: 'JP', sort_by: 'popularity.desc' }
+      : { ...(main ? { with_genres: String(main) } : {}), without_genres: '16', sort_by: 'popularity.desc' };
+    const discover = await tmdb.get('/discover/tv', params, tmdb.TTL.show).catch(() => null);
+    lists.push((discover?.results || []).map((r) => slim(r, 'tv')));
+  }
+  return matchKind(isAnime, lists, t.id, REC_SIZE);
+}
 
 router.get(
   '/tv/:id/season/:season',

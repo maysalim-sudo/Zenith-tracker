@@ -61,3 +61,44 @@ test('title details carry the IMDb id', async () => {
   const none = await call('GET', '/catalog/tv/103');
   assert.equal(none.body.imdbId, null);
 });
+
+test('an anime page recommends anime, topped up from similar and discover', async () => {
+  const anime = (id) => ({ id, name: `Anime ${id}`, genre_ids: [16, 10759], origin_country: ['JP'] });
+  const live = (id) => ({ id, name: `Live ${id}`, genre_ids: [18], origin_country: ['US'] });
+  stub.tv[301] = show(301, {
+    genres: [{ id: 16, name: 'Animation' }, { id: 10759, name: 'Action & Adventure' }],
+    origin_country: ['JP'],
+    recommendations: { results: [live(1), live(2), anime(11), live(3)] },
+  });
+  stub.get['/tv/301/similar'] = { results: [anime(12), live(4)] };
+  let discoverParams;
+  stub.get['/discover/tv'] = (params) => {
+    discoverParams = params;
+    return { results: Array.from({ length: 20 }, (_, i) => anime(20 + i)) };
+  };
+
+  const res = await call('GET', '/catalog/tv/301');
+  const recs = res.body.recommendations;
+  assert.equal(recs.length, 12);
+  assert.deepEqual(recs.slice(0, 3).map((r) => r.tmdbId), [11, 12, 20]);
+  assert.deepEqual(recs.filter((r) => !r.isAnime).map((r) => r.tmdbId), [1, 2]);
+  assert.equal(discoverParams.with_origin_country, 'JP');
+  assert.match(String(discoverParams.with_genres), /16/);
+});
+
+test('a live-action page keeps at most 2 anime and skips the extra lookups when it has enough', async () => {
+  const anime = (id) => ({ id, name: `Anime ${id}`, genre_ids: [16], origin_country: ['JP'] });
+  const live = (id) => ({ id, name: `Live ${id}`, genre_ids: [18], origin_country: ['US'] });
+  stub.tv[302] = show(302, {
+    recommendations: { results: [anime(1), anime(2), anime(3), ...Array.from({ length: 12 }, (_, i) => live(10 + i))] },
+  });
+  let lookups = 0;
+  stub.get['/tv/302/similar'] = () => {
+    lookups++;
+    return { results: [] };
+  };
+  const res = await call('GET', '/catalog/tv/302');
+  assert.equal(res.body.recommendations.filter((r) => r.isAnime).length, 2);
+  assert.equal(res.body.recommendations.length, 12);
+  assert.equal(lookups, 0);
+});
