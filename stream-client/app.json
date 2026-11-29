@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Zenith Streaming",
+    "slug": "zenith-streaming",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "scheme": "zenithstreaming",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07090A",
+    "android": {
+      "package": "com.salimmay.zenith.streaming",
+      "versionCode": 1,
+      "adaptiveIcon": { "backgroundColor": "#07090A", "foregroundImage": "./assets/adaptive-icon.png" },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withReleaseSigning",
+      "./plugins/withTrackerQuery",
+      ["expo-splash-screen", { "backgroundColor": "#07090A", "image": "./assets/splash.png", "imageWidth": 140 }],
+      "expo-screen-orientation"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
