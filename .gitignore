@@ -31,6 +31,9 @@ zenith-client/android/
 zenith-client/ios/
 android/
 ios/
+# …but a local Expo module's Android code is source, not a build.
+!stream-client/modules/*/android/
+stream-client/modules/*/android/build/
 .gradle/
 local.properties
 *.keystore
