@@ -15,6 +15,8 @@ import { STATUS_LABEL } from '@/lib/format';
 import type { LibraryItem, Status } from '@/lib/types';
 import { setSettings, useSettings } from '@/store/settings';
 import { makeStyles, space, useTheme } from '@/ui/theme';
+import { usePendingRemovals } from '@/store/pendingRemoval';
+import { itemKey } from '@/lib/format';
 
 type Kind = 'all' | 'tv' | 'anime' | 'movie';
 type Sort = 'recent' | 'title';
@@ -38,12 +40,14 @@ export default function LibraryScreen() {
   const columns = Math.max(3, Math.floor((contentWidth + GAP) / (120 + GAP)));
   const cardWidth = Math.floor((contentWidth - GAP * (columns - 1)) / columns);
 
+  const pending = usePendingRemovals();
   const byKind = useMemo(
     () =>
       (data ?? []).filter((i) =>
-        kind === 'all' ? true : kind === 'movie' ? i.mediaType === 'movie' : kind === 'anime' ? i.isAnime : i.mediaType === 'tv' && !i.isAnime
+        !pending.has(itemKey(i.mediaType, i.tmdbId)) &&
+        (kind === 'all' ? true : kind === 'movie' ? i.mediaType === 'movie' : kind === 'anime' ? i.isAnime : i.mediaType === 'tv' && !i.isAnime)
       ),
-    [data, kind]
+    [data, kind, pending]
   );
 
   const counts = useMemo(() => {

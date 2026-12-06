@@ -8,7 +8,7 @@ import { Text } from '@/components/Text';
 import { useEntry, useLibraryActions } from '@/data/library';
 import { STATUS_LABEL } from '@/lib/format';
 import type { MediaType, Status } from '@/lib/types';
-import { toast } from '@/store/toast';
+import { useRemoveWithUndo } from '@/features/list/useRemoveWithUndo';
 import { makeStyles, useTheme } from '@/ui/theme';
 
 const TV_STATUSES: { value: Status; hint: string }[] = [
@@ -48,16 +48,11 @@ export default function StatusSheet() {
     update.mutate({ item: entry, patch: { rating } });
   };
 
+  // No "Are you sure?": it goes at once, and the bar's Undo brings it back.
+  const removeWithUndo = useRemoveWithUndo();
   const confirmRemove = () => {
-    const go = () => {
-      remove.mutate(entry, { onSuccess: () => toast.show(`Removed ${entry.showName}`) });
-      router.back();
-    };
-    if (Platform.OS === 'web') return go();
-    Alert.alert(`Remove ${entry.showName}?`, 'Your progress for this title will be deleted.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: go },
-    ]);
+    removeWithUndo(entry);
+    router.back();
   };
 
   // "Up to date" is set by the app, not picked — show it as selected "Watching".

@@ -55,7 +55,7 @@ export default function AuthScreen() {
         <Text tone="muted" style={{ marginTop: t.space.sm }}>
           {guestCount > 0
             ? `The ${guestCount} title${guestCount === 1 ? '' : 's'} on this device will move into your account.`
-            : 'Back up your library and keep it in sync everywhere.'}
+            : 'One Zenith account works in Zenith Tracker and Zenith Streaming, whichever you start with.'}
         </Text>
 
         <View style={{ marginTop: t.space.xxl }}>

@@ -22,6 +22,8 @@ import { usePrefs, type UpNextKind, type UpNextSort } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { toast } from '@/store/toast';
 import { ease, makeStyles, useTheme } from '@/ui/theme';
+import { usePendingRemovals } from '@/store/pendingRemoval';
+import { itemKey } from '@/lib/format';
 
 // A finished show slides out and the rest close the gap — without that, the
 // list would jump under the user's thumb.
@@ -99,8 +101,10 @@ function ShowsList({ guest }: { guest: boolean }) {
   // A promise, so the card can show "saving" until the server has confirmed.
   const onWatch = useCallback((entry: UpNextEntry) => watch.mutateAsync(entry), [watch]);
 
-  const watching = useMemo(() => sortEntries(data?.watching ?? [], sort), [data, sort]);
-  const waiting = data?.waiting ?? [];
+  const pending = usePendingRemovals();
+  const shown = (e: UpNextEntry) => !pending.has(itemKey(e.show.mediaType, e.show.tmdbId));
+  const watching = useMemo(() => sortEntries((data?.watching ?? []).filter(shown), sort), [data, sort, pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waiting = (data?.waiting ?? []).filter(shown);
 
   if (isLoading) return <LoadingCards />;
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />;
@@ -169,9 +173,10 @@ function MoviesList() {
   const styles = useStyles();
   const { data, isLoading, isError, error, refetch } = useLibrary();
   const { progress } = useLibraryActions();
+  const pending = usePendingRemovals();
   const movies = useMemo(
-    () => (data ?? []).filter((i) => i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
-    [data]
+    () => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId)) && i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
+    [data, pending]
   );
 
   const onWatch = useCallback(
