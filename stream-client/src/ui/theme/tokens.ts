@@ -45,12 +45,15 @@ export const motion = {
   emphasised: 320,
   /** cubic-bezier(0.25, 0.1, 0.25, 1) */
   easing: [0.25, 0.1, 0.25, 1] as const,
-  springPress: { dampingRatio: 0.8, stiffness: 900 },
-  springMove: { dampingRatio: 1, stiffness: 500 },
-  springBounce: { dampingRatio: 0.6, stiffness: 420 },
-  pillTravel: { stiffness: 280, damping: 31.4 },
-  pillLift: { stiffness: 250, damping: 20 },
-  sheet: { dampingRatio: 1, stiffness: 195 },
+  // Springs as Reanimated configs. DESIGN.md gives damping ratios; damping =
+  // ratio × 2 × √stiffness (mass 1).
+  springPress: { damping: 48, stiffness: 900, mass: 1 },
+  springMove: { damping: 44.7, stiffness: 500, mass: 1, overshootClamping: true },
+  springBounce: { damping: 24.6, stiffness: 420, mass: 1 },
+  pillTravel: { damping: 31.4, stiffness: 280, mass: 1 },
+  pillLift: { damping: 20, stiffness: 250, mass: 1 },
+  sheet: { damping: 27.9, stiffness: 195, mass: 1, overshootClamping: true },
+  popup: { damping: 23.8, stiffness: 520, mass: 1 },
 } as const;
 
 export const size = {

@@ -6,7 +6,7 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ToastHost } from '@/components/ToastHost';
+import { UndoBar } from '@/ui/kit';
 import { queryClient } from '@/data/library';
 import { useSession } from '@/store/session';
 import { useSettingsLoaded } from '@/store/settings';
@@ -48,7 +48,7 @@ export default function RootLayout() {
             <Stack.Screen name="title/[type]/[id]" />
           </Stack>
           <AuthGate />
-          <ToastHost />
+          <UndoBar bottomOffset={72} />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
