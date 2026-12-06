@@ -10,7 +10,7 @@ import { Button } from '@/components/Button';
 import { Loading } from '@/components/States';
 import { Text } from '@/components/Text';
 import { pollTraktDevice, startTraktDevice, useTraktSync, type DeviceCode } from '@/data/account';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 type Phase = 'starting' | 'waiting' | 'connected' | 'failed';
 
@@ -19,6 +19,8 @@ type Phase = 'starting' | 'waiting' | 'connected' | 'failed';
  * trakt.tv/activate, and we poll until Trakt says yes. No redirect URL needed.
  */
 export default function TraktSheet() {
+  const t = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const sync = useTraktSync();
@@ -80,15 +82,15 @@ export default function TraktSheet() {
   }, [qc]);
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + t.space.lg }]}>
       <View style={styles.icon}>
-        <Ionicons name={phase === 'connected' ? 'checkmark' : 'sync'} size={26} color={colors.teal} />
+        <Ionicons name={phase === 'connected' ? 'checkmark' : 'sync'} size={26} color={t.c.accent} />
       </View>
       <Text variant="title" style={styles.center}>
         {phase === 'connected' ? 'Trakt connected' : 'Connect Trakt'}
       </Text>
 
-      {phase === 'starting' && <Loading style={{ paddingVertical: space.xl }} />}
+      {phase === 'starting' && <Loading style={{ paddingVertical: t.space.xxl }} />}
 
       {phase === 'waiting' && code && (
         <>
@@ -102,7 +104,7 @@ export default function TraktSheet() {
           </View>
           <Button label="Open trakt.tv/activate" icon="open-outline" onPress={() => WebBrowser.openBrowserAsync(`${code.verificationUrl}/${code.userCode}`)} />
           <View style={styles.waiting}>
-            <ActivityIndicator size="small" color={colors.textFaint} />
+            <ActivityIndicator size="small" color={t.c.textTertiary} />
             <Text variant="caption" tone="faint">
               Waiting for approval…
             </Text>
@@ -121,7 +123,7 @@ export default function TraktSheet() {
             icon="sync"
             loading={sync.isPending}
             onPress={() => sync.mutate(undefined, { onSuccess: () => router.back() })}
-            style={{ marginTop: space.lg }}
+            style={{ marginTop: t.space.lg }}
           />
           <Button label="Later" variant="ghost" onPress={() => router.back()} />
         </>
@@ -132,35 +134,37 @@ export default function TraktSheet() {
           <Text tone="danger" style={styles.center}>
             {message}
           </Text>
-          <Button label="Close" variant="secondary" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+          <Button label="Close" variant="secondary" onPress={() => router.back()} style={{ marginTop: t.space.lg }} />
         </>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.surface, padding: space.xl, paddingTop: space.xl + 4, gap: space.md },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  sheet: { backgroundColor: t.c.surface2, padding: t.space.xxl, paddingTop: t.space.xxl + 4, gap: t.space.md },
   icon: {
     alignSelf: 'center',
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.tealSoft,
+    backgroundColor: t.c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   center: { textAlign: 'center' },
   codeBox: {
     alignSelf: 'center',
-    paddingHorizontal: space.xl,
-    paddingVertical: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
+    paddingHorizontal: t.space.xxl,
+    paddingVertical: t.space.lg,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.page,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    marginVertical: space.sm,
+    borderColor: t.c.fillSelected,
+    marginVertical: t.space.sm,
   },
-  code: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: 6, color: colors.text, fontVariant: ['tabular-nums'] },
-  waiting: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.sm },
-});
+  code: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: 6, color: t.c.text, fontVariant: ['tabular-nums'] },
+  waiting: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: t.space.sm },
+})
+);

@@ -11,13 +11,15 @@ import { Text } from '@/components/Text';
 import { signOut, useIncludeSpecials, useTraktDisconnect, useTraktStatus, useTraktSync } from '@/data/account';
 import { relativeDay } from '@/lib/format';
 import { useSession } from '@/store/session';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL;
 
 export default function SettingsScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const user = useSession((s) => s.user);
   const specials = useIncludeSpecials();
@@ -36,7 +38,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl }]}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + t.space.lg, paddingBottom: insets.bottom + t.space.xxxl }]}>
       <View style={styles.header}>
         <Text variant="display" style={{ flex: 1 }}>
           Settings
@@ -85,8 +87,8 @@ export default function SettingsScreen() {
               value={specials.value}
               onValueChange={specials.set}
               disabled={specials.pending}
-              trackColor={{ true: colors.tealStrong, false: colors.surfacePressed }}
-              thumbColor={Platform.OS === 'android' ? colors.text : undefined}
+              trackColor={{ true: t.c.accent, false: t.c.fillPressed }}
+              thumbColor={Platform.OS === 'android' ? t.c.text : undefined}
               accessibilityLabel="Include specials"
             />
           }
@@ -129,14 +131,16 @@ function syncedWhen(iso: string) {
 }
 
 function TraktRow() {
+  const t = useTheme();
+  const styles = useStyles();
   const status = useTraktStatus();
   const sync = useTraktSync();
   const disconnect = useTraktDisconnect();
-  const t = status.data;
+  const tk = status.data;
 
-  if (status.isLoading) return <Row icon="sync-outline" title="Trakt" right={<ActivityIndicator color={colors.teal} />} />;
-  if (!t?.available) return <Row icon="sync-outline" title="Trakt" subtitle="Not configured on the server" />;
-  if (!t.connected) {
+  if (status.isLoading) return <Row icon="sync-outline" title="Trakt" right={<ActivityIndicator color={t.c.accent} />} />;
+  if (!tk?.available) return <Row icon="sync-outline" title="Trakt" subtitle="Not configured on the server" />;
+  if (!tk.connected) {
     return (
       <Row icon="sync-outline" title="Connect Trakt" subtitle="Two-way sync of your watch history" onPress={() => router.push('/trakt')} chevron />
     );
@@ -145,16 +149,18 @@ function TraktRow() {
     <>
       <Row
         icon="sync-outline"
-        title={`Trakt · ${t.username ?? 'connected'}`}
-        subtitle={t.lastSyncedAt ? `Last synced ${syncedWhen(t.lastSyncedAt)}` : 'Not synced yet'}
+        title={`Trakt · ${tk.username ?? 'connected'}`}
+        subtitle={tk.lastSyncedAt ? `Last synced ${syncedWhen(tk.lastSyncedAt)}` : 'Not synced yet'}
         right={<Button label="Sync now" size="sm" loading={sync.isPending} onPress={() => sync.mutate()} />}
       />
-      <Row icon="unlink-outline" title="Disconnect Trakt" onPress={() => disconnect.mutate()} right={disconnect.isPending ? <ActivityIndicator color={colors.teal} /> : undefined} />
+      <Row icon="unlink-outline" title="Disconnect Trakt" onPress={() => disconnect.mutate()} right={disconnect.isPending ? <ActivityIndicator color={t.c.accent} /> : undefined} />
     </>
   );
 }
 
 function Group({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const styles = useStyles();
   return <View style={styles.group}>{children}</View>;
 }
 
@@ -173,9 +179,11 @@ function Row({
   onPress?: () => void;
   chevron?: boolean;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   const content = (
     <>
-      <Ionicons name={icon} size={22} color={colors.text} />
+      <Ionicons name={icon} size={22} color={t.c.text} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="heading">{title}</Text>
         {subtitle && (
@@ -185,7 +193,7 @@ function Row({
         )}
       </View>
       {right}
-      {chevron && <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
+      {chevron && <Ionicons name="chevron-forward" size={18} color={t.c.textSecondary} />}
     </>
   );
   return onPress ? (
@@ -197,26 +205,28 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xl },
-  groupLabel: { marginTop: space.xl, marginBottom: space.sm, marginLeft: space.xs },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
+  content: { paddingHorizontal: t.space.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: t.space.xxl },
+  groupLabel: { marginTop: t.space.xxl, marginBottom: t.space.sm, marginLeft: t.space.xs },
   group: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
     overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
+    gap: t.space.md,
+    padding: t.space.lg,
     minHeight: 64,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.c.outline,
   },
-  credit: { marginTop: space.xxl, textAlign: 'center' },
-});
+  credit: { marginTop: t.space.xxxl, textAlign: 'center' },
+})
+);

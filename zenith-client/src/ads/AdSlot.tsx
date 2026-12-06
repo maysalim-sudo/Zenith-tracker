@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import Animated, { css } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
-import { colors, cssEase, radius, space } from '@/theme';
+import { cssEase, makeStyles, space, useTheme } from '@/ui/theme';
 import { useAdsState } from './consent';
 import { bannerUnitId } from './units';
 import { useAdsEnabled } from './useAdsEnabled';
@@ -23,6 +23,8 @@ const PAD = space.sm;
  * removes itself.
  */
 export function AdSlot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const styles = useStyles();
   const enabled = useAdsEnabled();
   const personalized = useAdsState((s) => s.personalized);
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading');
@@ -58,20 +60,22 @@ export function AdSlot({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   card: {
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
     paddingHorizontal: PAD,
     paddingTop: 6,
     paddingBottom: PAD,
-    marginBottom: space.lg,
+    marginBottom: t.space.lg,
     overflow: 'hidden',
   },
   label: { marginBottom: 4, marginLeft: 2 },
-});
+})
+);
 
 // Reanimated's StyleSheet: the banner fades in rather than popping.
 const motion = css.create({

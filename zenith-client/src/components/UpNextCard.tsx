@@ -18,7 +18,7 @@ import { daysUntil, episodeCode, plural, relativeDay } from '@/lib/format';
 import { positionFor, useRecentPositions, useStreamingInstalled } from '@/data/positions';
 import type { UpNextEntry } from '@/lib/types';
 import { positionLabel, positionShare, watchUrl } from '@/lib/watchLink';
-import { colors, cssEase, radius, space } from '@/theme';
+import { cssEase, makeStyles, useTheme } from '@/ui/theme';
 import { Badge } from './Chip';
 import { Poster } from './Poster';
 import { PressableScale } from './PressableScale';
@@ -57,6 +57,8 @@ interface Props {
 }
 
 function UpNextCardBase({ entry, onWatch }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   const { show, next } = entry;
   const compact = useWindowDimensions().width < COMPACT_WIDTH;
   const posterWidth = compact ? 80 : POSTER;
@@ -163,7 +165,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
     <View style={styles.wrap}>
       <Animated.View style={[styles.reveal, revealStyle]} pointerEvents="none">
         <Animated.View style={[styles.revealInner, { width: posterWidth }, revealIconStyle]}>
-          <Ionicons name="eye-outline" size={30} color={colors.teal} />
+          <Ionicons name="eye-outline" size={30} color={t.c.accent} />
           <Text variant="caption" tone="teal" style={{ fontWeight: '700', textAlign: 'center' }}>
             Mark as{'\n'}watched
           </Text>
@@ -173,7 +175,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.card, cardStyle]}>
           <Pressable onPress={openShow} accessibilityRole="button" accessibilityLabel={`Open ${show.showName}`}>
-            <Poster path={show.posterPath} title={show.showName} width={posterWidth} size="w342" rounded={radius.md} />
+            <Poster path={show.posterPath} title={show.showName} width={posterWidth} size="w342" rounded={t.radius.card} />
           </Pressable>
 
           <View style={styles.info}>
@@ -241,9 +243,9 @@ function UpNextCardBase({ entry, onWatch }: Props) {
                   scale={0.9}
                   accessibilityRole="button"
                   accessibilityLabel={`Watch ${episodeCode(next.season, next.episode)} in Zenith Streaming`}
-                  style={motion.check}
+                  style={[motion.check, { borderColor: t.c.accent }]}
                 >
-                  <Ionicons name="play" size={20} color={colors.teal} />
+                  <Ionicons name="play" size={20} color={t.c.accent} />
                 </PressableScale>
               )}
               {!waiting && (
@@ -253,9 +255,9 @@ function UpNextCardBase({ entry, onWatch }: Props) {
                   scale={0.9}
                   accessibilityRole="button"
                   accessibilityLabel={next ? `Mark ${episodeCode(next.season, next.episode)} watched` : 'Nothing to mark'}
-                  style={motion.check}
+                  style={[motion.check, { borderColor: t.c.accent }]}
                 >
-                  <Ionicons name="checkmark" size={22} color={colors.teal} />
+                  <Ionicons name="checkmark" size={22} color={t.c.accent} />
                 </PressableScale>
               )}
             </View>
@@ -270,35 +272,37 @@ function UpNextCardBase({ entry, onWatch }: Props) {
 
 export const UpNextCard = memo(UpNextCardBase);
 
-const styles = StyleSheet.create({
-  wrap: { marginBottom: space.lg, borderRadius: radius.lg, overflow: 'hidden' },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  wrap: { marginBottom: t.space.lg, borderRadius: t.radius.tile, overflow: 'hidden' },
   reveal: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: colors.tealDeep,
-    borderRadius: radius.lg,
+    backgroundColor: t.c.accentDeep,
+    borderRadius: t.radius.tile,
     justifyContent: 'center',
-    paddingLeft: space.lg,
+    paddingLeft: t.space.lg,
   },
   revealInner: { alignItems: 'center', gap: 4 },
-  resumeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
+  resumeRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, marginTop: t.space.xs },
   card: {
     flexDirection: 'row',
-    gap: space.lg,
-    backgroundColor: colors.background,
+    gap: t.space.lg,
+    backgroundColor: t.c.page,
   },
   info: { flex: 1, justifyContent: 'space-between', paddingVertical: 2 },
   title: { fontSize: 19, lineHeight: 24 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, marginTop: t.space.md },
   count: { minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, marginTop: t.space.md },
   infoButton: {
     minHeight: 36,
-    paddingHorizontal: space.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceRaised,
+    paddingHorizontal: t.space.md,
+    borderRadius: t.radius.art,
+    backgroundColor: t.c.surface3,
     justifyContent: 'center',
   },
-});
+})
+);
 
 // Reanimated's StyleSheet: only the styles that carry CSS transitions.
 const motion = css.create({
@@ -307,7 +311,6 @@ const motion = css.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
     transitionProperty: 'transform',

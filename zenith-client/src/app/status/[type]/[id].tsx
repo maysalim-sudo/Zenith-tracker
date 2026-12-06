@@ -9,7 +9,7 @@ import { useEntry, useLibraryActions } from '@/data/library';
 import { STATUS_LABEL } from '@/lib/format';
 import type { MediaType, Status } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 const TV_STATUSES: { value: Status; hint: string }[] = [
   { value: 'watching', hint: 'Shows up in Up Next' },
@@ -26,6 +26,8 @@ const MOVIE_STATUSES: { value: Status; hint: string }[] = [
 
 /** Form sheet: pick a status, rate it, or remove it. */
 export default function StatusSheet() {
+  const t = useTheme();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ type: MediaType; id: string }>();
   const type: MediaType = params.type === 'movie' ? 'movie' : 'tv';
   const { data: entry } = useEntry(type, Number(params.id));
@@ -63,7 +65,7 @@ export default function StatusSheet() {
   const stars = entry.rating ? entry.rating / 2 : 0;
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + t.space.lg }]}>
       <Text variant="title" numberOfLines={1}>
         {entry.showName}
       </Text>
@@ -75,7 +77,7 @@ export default function StatusSheet() {
             <Pressable
               key={s.value}
               onPress={() => setStatus(s.value)}
-              style={({ pressed }) => [styles.option, pressed && { backgroundColor: colors.surfacePressed }]}
+              style={({ pressed }) => [styles.option, pressed && { backgroundColor: t.c.fillPressed }]}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
             >
@@ -87,7 +89,7 @@ export default function StatusSheet() {
                   {s.hint}
                 </Text>
               </View>
-              {active && <Ionicons name="checkmark-circle" size={22} color={colors.teal} />}
+              {active && <Ionicons name="checkmark-circle" size={22} color={t.c.accent} />}
             </Pressable>
           );
         })}
@@ -98,35 +100,37 @@ export default function StatusSheet() {
         <View style={{ flexDirection: 'row', gap: 2 }} accessibilityRole="adjustable" accessibilityValue={{ min: 0, max: 5, now: stars }}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable key={n} onPress={() => setRating(n)} hitSlop={6} accessibilityLabel={`${n} star${n === 1 ? '' : 's'}`} style={styles.star}>
-              <Ionicons name={n <= stars ? 'star' : 'star-outline'} size={24} color={n <= stars ? colors.amber : colors.textFaint} />
+              <Ionicons name={n <= stars ? 'star' : 'star-outline'} size={24} color={n <= stars ? t.c.warn : t.c.textTertiary} />
             </Pressable>
           ))}
         </View>
       </View>
 
-      <Button label="Remove from library" variant="danger" icon="trash-outline" onPress={confirmRemove} style={{ marginTop: space.lg }} />
+      <Button label="Remove from library" variant="danger" icon="trash-outline" onPress={confirmRemove} style={{ marginTop: t.space.lg }} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.surface, padding: space.xl, paddingTop: space.xl + 4 },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  sheet: { backgroundColor: t.c.surface2, padding: t.space.xxl, paddingTop: t.space.xxl + 4 },
   list: {
-    marginTop: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
+    marginTop: t.space.lg,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.page,
     overflow: 'hidden',
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    gap: t.space.md,
+    paddingHorizontal: t.space.lg,
+    paddingVertical: t.space.md,
     minHeight: 56,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.c.outline,
   },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: t.space.lg },
   star: { padding: 4 },
-});
+})
+);

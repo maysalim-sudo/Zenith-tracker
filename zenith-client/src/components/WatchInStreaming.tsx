@@ -2,7 +2,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { positionFor, useStreamingInstalled, useTitlePositions } from '@/data/positions';
 import type { MediaType } from '@/lib/types';
 import { positionLabel, positionShare, watchUrl } from '@/lib/watchLink';
-import { space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 import { Button } from './Button';
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
@@ -24,6 +24,8 @@ export function WatchInStreaming({
   episode?: number;
   style?: object;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   const installed = useStreamingInstalled();
   const { data } = useTitlePositions(mediaType, tmdbId);
   const at = positionFor(data, mediaType, tmdbId, season, episode);
@@ -50,7 +52,9 @@ export function WatchInStreaming({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-});
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  wrap: { gap: t.space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+})
+);

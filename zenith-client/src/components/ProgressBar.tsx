@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, ease } from '@/theme';
+import { ease, makeStyles, useTheme, type Theme } from '@/ui/theme';
 
 interface Props {
   value: number; // 0..1
@@ -11,17 +11,20 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-const fills = {
-  teal: [colors.tealStrong, colors.teal] as const,
-  amber: [colors.amber, colors.amber] as const,
-  muted: [colors.textFaint, colors.textFaint] as const,
-};
+const fillsFor = (t: Theme) => ({
+  teal: [t.c.accent, t.c.accent] as const,
+  amber: [t.c.warn, t.c.warn] as const,
+  muted: [t.c.textTertiary, t.c.textTertiary] as const,
+});
 
 /**
  * The fill is absolutely positioned and childless, so animating its width
  * lays out nothing else — and keeps the rounded end that scaleX would smear.
  */
 export function ProgressBar({ value, height = 4, tone = 'teal', style }: Props) {
+  const t = useTheme();
+  const fills = fillsFor(t);
+  const styles = useStyles();
   const [trackWidth, setTrackWidth] = useState(0);
   const width = useSharedValue(0);
   const reduced = useReducedMotion();
@@ -49,7 +52,9 @@ export function ProgressBar({ value, height = 4, tone = 'teal', style }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   track: { backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
-});
+})
+);

@@ -10,11 +10,13 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { useSignIn, useSignUp } from '@/data/account';
 import { useGuest } from '@/store/guest';
-import { colors, radius, space, type } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 type Mode = 'signin' | 'signup';
 
 export default function AuthScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('signin');
   const [username, setUsername] = useState('');
@@ -43,20 +45,20 @@ export default function AuthScreen() {
 
   return (
     <View style={styles.screen}>
-      <KeyboardScroll contentContainerStyle={[styles.content, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.xl }]}>
+      <KeyboardScroll contentContainerStyle={[styles.content, { paddingTop: insets.top + t.space.md, paddingBottom: insets.bottom + t.space.xxl }]}>
         <View style={styles.top}>
           <Logo size={56} />
           <IconButton icon="close" accessibilityLabel="Close" onPress={() => router.back()} />
         </View>
 
         <Text variant="display">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</Text>
-        <Text tone="muted" style={{ marginTop: space.sm }}>
+        <Text tone="muted" style={{ marginTop: t.space.sm }}>
           {guestCount > 0
             ? `The ${guestCount} title${guestCount === 1 ? '' : 's'} on this device will move into your account.`
             : 'Back up your library and keep it in sync everywhere.'}
         </Text>
 
-        <View style={{ marginTop: space.xl }}>
+        <View style={{ marginTop: t.space.xxl }}>
           <Segmented<Mode>
             value={mode}
             onChange={setMode}
@@ -109,7 +111,7 @@ export default function AuthScreen() {
         </View>
 
         {error && (
-          <Text variant="caption" tone="danger" style={{ marginTop: space.md }} accessibilityLiveRegion="polite">
+          <Text variant="caption" tone="danger" style={{ marginTop: t.space.md }} accessibilityLiveRegion="polite">
             {error.message}
           </Text>
         )}
@@ -119,10 +121,10 @@ export default function AuthScreen() {
           onPress={submit}
           loading={pending}
           disabled={!canSubmit}
-          style={{ marginTop: space.xl }}
+          style={{ marginTop: t.space.xxl }}
         />
         {mode === 'signin' && guestCount === 0 && (
-          <Button label="Continue without an account" variant="ghost" onPress={() => router.back()} style={{ marginTop: space.sm }} />
+          <Button label="Continue without an account" variant="ghost" onPress={() => router.back()} style={{ marginTop: t.space.sm }} />
         )}
       </KeyboardScroll>
     </View>
@@ -135,6 +137,8 @@ function Field({
   inputRef,
   ...props
 }: React.ComponentProps<typeof TextInput> & { label: string; hint?: string; inputRef?: RefObject<TextInput | null> }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
@@ -145,7 +149,7 @@ function Field({
         {...props}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholderTextColor={colors.textFaint}
+        placeholderTextColor={t.c.textTertiary}
         style={styles.input}
         accessibilityLabel={label}
       />
@@ -158,20 +162,22 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.xl, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.xl },
-  form: { gap: space.lg, marginTop: space.xl },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
+  content: { paddingHorizontal: t.space.xxl, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: t.space.xxl },
+  form: { gap: t.space.lg, marginTop: t.space.xxl },
   input: {
     height: 50,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    paddingHorizontal: t.space.lg,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-    color: colors.text,
-    ...type.body,
+    borderColor: t.c.fillSelected,
+    color: t.c.text,
+    ...t.text.body,
     fontSize: 16, // ≥16 so iOS Safari doesn't zoom on focus
   },
-});
+})
+);

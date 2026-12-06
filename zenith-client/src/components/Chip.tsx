@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { css } from 'react-native-reanimated';
-import { colors, cssEase, radius, space } from '@/theme';
+import { cssEase, makeStyles, radius, space, useTheme } from '@/ui/theme';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -12,17 +12,19 @@ interface Props {
 }
 
 export function Chip({ label, count, active, onPress }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[motion.chip, active && motion.active]}
+      style={[motion.chip, { backgroundColor: active ? t.c.accent : t.c.surface2, borderColor: active ? t.c.accent : t.c.fillSelected }]}
     >
-      <Text variant="caption" style={{ color: active ? colors.onTeal : colors.text, fontWeight: '700' }}>
+      <Text variant="caption" style={{ color: active ? t.c.onAccent : t.c.text, fontWeight: '700' }}>
         {label}
         {count !== undefined && (
-          <Text variant="caption" style={{ color: active ? colors.onTeal : colors.textFaint }}>
+          <Text variant="caption" style={{ color: active ? t.c.onAccent : t.c.textTertiary }}>
             {'  '}
             {count}
           </Text>
@@ -34,8 +36,10 @@ export function Chip({ label, count, active, onPress }: Props) {
 
 /** Small non-interactive label, e.g. "3 left" or "Finale". */
 export function Badge({ label, tone = 'teal' }: { label: string; tone?: 'teal' | 'amber' | 'muted' | 'danger' }) {
-  const bg = { teal: colors.tealSoft, amber: colors.amberSoft, muted: 'rgba(255,255,255,0.07)', danger: colors.dangerSoft }[tone];
-  const fg = { teal: colors.teal, amber: colors.amber, muted: colors.textMuted, danger: colors.danger }[tone];
+  const t = useTheme();
+  const styles = useStyles();
+  const bg = { teal: t.c.accentSoft, amber: t.c.warnSoft, muted: 'rgba(255,255,255,0.07)', danger: t.c.destructiveSoft }[tone];
+  const fg = { teal: t.c.accent, amber: t.c.warn, muted: t.c.textSecondary, danger: t.c.destructive }[tone];
   return (
     <Text variant="micro" style={[styles.badge, { backgroundColor: bg, color: fg }]}>
       {label}
@@ -49,18 +53,16 @@ const motion = css.create({
     minHeight: 34,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
     justifyContent: 'center',
     transitionProperty: ['transform', 'backgroundColor'],
     transitionDuration: 150,
     transitionTimingFunction: cssEase.out,
   },
-  active: { backgroundColor: colors.teal, borderColor: colors.teal },
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
     overflow: 'hidden',
@@ -68,4 +70,5 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 5,
   },
-});
+})
+);

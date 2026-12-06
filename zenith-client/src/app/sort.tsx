@@ -5,17 +5,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import { UP_NEXT_SORTS, usePrefs } from '@/store/prefs';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 /** Sort order for Up Next. Picking one applies it and closes the sheet. */
 export default function SortSheet() {
+  const t = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const sort = usePrefs((s) => s.upNextSort);
   const setSort = usePrefs((s) => s.setUpNextSort);
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
-      <Text variant="micro" tone="muted" style={{ marginBottom: space.sm, marginLeft: space.sm }}>
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + t.space.lg }]}>
+      <Text variant="micro" tone="muted" style={{ marginBottom: t.space.sm, marginLeft: t.space.sm }}>
         Sort by
       </Text>
       {UP_NEXT_SORTS.map((o) => {
@@ -35,7 +37,7 @@ export default function SortSheet() {
             <Text variant="bodyStrong" style={{ flex: 1 }}>
               {o.label}
             </Text>
-            {active && <Ionicons name="checkmark" size={20} color={colors.teal} />}
+            {active && <Ionicons name="checkmark" size={20} color={t.c.accent} />}
           </Pressable>
         );
       })}
@@ -43,15 +45,17 @@ export default function SortSheet() {
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.surface, padding: space.lg, paddingTop: space.xl + 4 },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  sheet: { backgroundColor: t.c.surface2, padding: t.space.lg, paddingTop: t.space.xxl + 4 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 54,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.md,
+    paddingHorizontal: t.space.lg,
+    borderRadius: t.radius.card,
   },
-  active: { backgroundColor: colors.surfaceRaised },
-  pressed: { backgroundColor: colors.surfacePressed },
-});
+  active: { backgroundColor: t.c.surface3 },
+  pressed: { backgroundColor: t.c.fillPressed },
+})
+);

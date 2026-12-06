@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors, ease, radius, space } from '@/theme';
+import { ease, makeStyles, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 import { ZenithLoader } from './ZenithLoader';
 
@@ -33,6 +33,8 @@ const SWAP = FadeIn.duration(150);
 
 /** The check draws itself once the circle has landed. */
 function DrawnCheck({ size = 32 }: { size?: number }) {
+  const t = useTheme();
+  const styles = useStyles();
   const reduced = useReducedMotion();
   const offset = useSharedValue(reduced ? 0 : CHECK_LENGTH);
   useEffect(() => {
@@ -41,10 +43,10 @@ function DrawnCheck({ size = 32 }: { size?: number }) {
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: offset.get() }));
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={12} fill={colors.teal} />
+      <Circle cx={12} cy={12} r={12} fill={t.c.accent} />
       <AnimatedPath
         d="M7 12.5l3.2 3.2L17 9"
-        stroke={colors.onTeal}
+        stroke={t.c.onAccent}
         strokeWidth={2.4}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -62,6 +64,8 @@ function DrawnCheck({ size = 32 }: { size?: number }) {
  * can't be swiped or tapped again, so one gesture can't become two marks.
  */
 export function WatchFeedback({ phase, code }: { phase: WatchPhase; code: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   const reduced = useReducedMotion();
   return (
     <Animated.View
@@ -93,7 +97,7 @@ export function WatchFeedback({ phase, code }: { phase: WatchPhase; code: string
       )}
       {phase === 'error' && (
         <Animated.View key="error" entering={SWAP} style={styles.row}>
-          <Ionicons name="alert-circle" size={32} color={colors.danger} />
+          <Ionicons name="alert-circle" size={32} color={t.c.destructive} />
           <Text variant="bodyStrong" numberOfLines={2} style={styles.label}>
             Couldn't save · try again
           </Text>
@@ -103,14 +107,16 @@ export function WatchFeedback({ phase, code }: { phase: WatchPhase; code: string
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   panel: {
     ...StyleSheet.absoluteFill,
-    borderRadius: radius.md,
-    backgroundColor: colors.tealDeep,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.accentDeep,
     justifyContent: 'center',
-    paddingHorizontal: space.lg,
+    paddingHorizontal: t.space.lg,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
   label: { flex: 1 },
-});
+})
+);

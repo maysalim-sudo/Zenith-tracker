@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator } from 'react-native';
 import { css } from 'react-native-reanimated';
-import { colors, cssEase } from '@/theme';
+import { cssEase, makeStyles, useTheme } from '@/ui/theme';
 import { PressableScale } from './PressableScale';
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
 
 /** Round watched toggle for seasons and episodes. Fills teal when checked. */
 export function CheckCircle({ checked, onPress, label, busy, disabled, size = 40 }: Props) {
+  const t = useTheme();
   return (
     <PressableScale
       onPress={onPress}
@@ -23,12 +24,12 @@ export function CheckCircle({ checked, onPress, label, busy, disabled, size = 40
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
-      style={[motion.circle, { width: size, height: size, borderRadius: size / 2 }, disabled && motion.disabled, checked && motion.on]}
+      style={[motion.circle, { width: size, height: size, borderRadius: size / 2, borderColor: disabled ? t.c.textTertiary : t.c.accent, backgroundColor: checked ? t.c.accent : 'transparent' }, disabled && motion.disabled]}
     >
       {busy ? (
-        <ActivityIndicator size="small" color={checked ? colors.onTeal : colors.teal} />
+        <ActivityIndicator size="small" color={checked ? t.c.onAccent : t.c.accent} />
       ) : checked ? (
-        <Ionicons name="checkmark" size={size * 0.5} color={colors.onTeal} />
+        <Ionicons name="checkmark" size={size * 0.5} color={t.c.onAccent} />
       ) : null}
     </PressableScale>
   );
@@ -38,13 +39,11 @@ export function CheckCircle({ checked, onPress, label, busy, disabled, size = 40
 const motion = css.create({
   circle: {
     borderWidth: 2,
-    borderColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
     transitionProperty: ['transform', 'backgroundColor'],
     transitionDuration: 160,
     transitionTimingFunction: cssEase.out,
   },
-  on: { backgroundColor: colors.teal },
-  disabled: { borderColor: colors.textFaint, opacity: 0.5 },
+  disabled: { opacity: 0.5 },
 });

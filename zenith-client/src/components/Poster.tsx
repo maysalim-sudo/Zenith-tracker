@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { poster } from '@/lib/format';
-import { colors, radius } from '@/theme';
+import { makeStyles, radius, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 
 interface Props {
@@ -14,7 +14,9 @@ interface Props {
 }
 
 /** 2:3 poster. Falls back to the title's initials so a missing image never leaves a hole. */
-export function Poster({ path, title, width, size = 'w342', style, rounded = radius.md }: Props) {
+export function Poster({ path, title, width, size = 'w342', style, rounded = radius.card }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   const uri = poster(path, size);
   const height = Math.round(width * 1.5);
   return (
@@ -42,14 +44,16 @@ export function Poster({ path, title, width, size = 'w342', style, rounded = rad
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   frame: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: t.c.surface3,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
   },
   initials: { letterSpacing: 1 },
-});
+})
+);

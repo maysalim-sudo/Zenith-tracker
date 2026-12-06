@@ -17,7 +17,7 @@ import { useLibrary, useLibraryActions } from '@/data/library';
 import { itemKey } from '@/lib/format';
 import type { CatalogItem, Pick } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 /** The chips. Before typing: Best match = personal picks, the others = trending lists. */
 type Chip = 'best' | 'trending' | 'tv' | 'movie';
@@ -34,6 +34,8 @@ function useDebounced<T>(value: T, ms: number) {
 
 /** Search and add. Opens from the + button on every tab. */
 export default function SearchScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState<Chip>('best');
   const debounced = useDebounced(query, 300);
@@ -102,7 +104,7 @@ export default function SearchScreen() {
             contentContainerStyle={styles.list}
             ListHeaderComponent={
               !searching ? (
-                <View style={{ marginBottom: space.md, gap: 4 }}>
+                <View style={{ marginBottom: t.space.md, gap: 4 }}>
                   <Text variant="heading" tone="muted">
                     {showingPicks ? 'Picked for you' : chip === 'tv' ? 'Trending shows' : chip === 'movie' ? 'Trending movies' : 'Trending now'}
                   </Text>
@@ -117,7 +119,7 @@ export default function SearchScreen() {
             // About five rows ahead, so the next page is there before you reach the end.
             onEndReachedThreshold={1.5}
             onEndReached={loadMore}
-            ListFooterComponent={active.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: space.lg }}><ZenithLoader size={32} /></View> : null}
+            ListFooterComponent={active.isFetchingNextPage ? <View style={{ alignItems: 'center', margin: t.space.lg }}><ZenithLoader size={32} /></View> : null}
             ListEmptyComponent={
               searching ? <EmptyState icon="search" title={`Nothing for "${debounced}"`} body="Check the spelling or try the original title." /> : null
             }
@@ -136,6 +138,8 @@ export default function SearchScreen() {
 }
 
 function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean; reason?: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   const { add } = useLibraryActions();
   const [adding, setAdding] = useState(false);
   const isMovie = item.mediaType === 'movie';
@@ -157,11 +161,11 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
   return (
     <View style={styles.row}>
       <Pressable onPress={() => openTitle(item.mediaType, item.tmdbId)} accessibilityRole="button" accessibilityLabel={`Open ${item.title}`}>
-        <Poster path={item.posterPath} title={item.title} width={84} size="w185" rounded={radius.md} />
+        <Poster path={item.posterPath} title={item.title} width={84} size="w185" rounded={t.radius.card} />
       </Pressable>
       <View style={styles.rowInfo}>
         <Pressable onPress={() => openTitle(item.mediaType, item.tmdbId)} style={styles.titleRow}>
-          <Ionicons name={isMovie ? 'film-outline' : 'tv-outline'} size={20} color={colors.textMuted} style={{ marginTop: 2 }} />
+          <Ionicons name={isMovie ? 'film-outline' : 'tv-outline'} size={20} color={t.c.textSecondary} style={{ marginTop: 2 }} />
           <Text variant="heading" numberOfLines={2} style={{ flex: 1, fontSize: 18, lineHeight: 23 }}>
             {item.title}
           </Text>
@@ -178,7 +182,7 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
         </View>
         {owned ? (
           <View style={styles.owned}>
-            <Ionicons name="checkmark-circle" size={18} color={colors.teal} />
+            <Ionicons name="checkmark-circle" size={18} color={t.c.accent} />
             <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
               In your library
             </Text>
@@ -186,7 +190,7 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
         ) : (
           <PressableScale onPress={addIt} disabled={adding} accessibilityRole="button" style={styles.addButton}>
             {adding ? (
-              <ActivityIndicator size="small" color={colors.teal} />
+              <ActivityIndicator size="small" color={t.c.accent} />
             ) : (
               <Text variant="bodyStrong">{isMovie ? 'Add Movie' : 'Add Show'}</Text>
             )}
@@ -198,6 +202,8 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
 }
 
 function Pill({ label }: { label: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.pill}>
       <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
@@ -207,26 +213,28 @@ function Pill({ label }: { label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md },
-  chips: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.lg },
-  list: { paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 },
-  row: { flexDirection: 'row', gap: space.lg, marginBottom: space.lg },
-  rowInfo: { flex: 1, gap: space.sm },
-  titleRow: { flexDirection: 'row', gap: space.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
+  chips: { gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.lg },
+  list: { paddingHorizontal: t.space.lg, paddingBottom: t.space.xxxl * 2 },
+  row: { flexDirection: 'row', gap: t.space.lg, marginBottom: t.space.lg },
+  rowInfo: { flex: 1, gap: t.space.sm },
+  titleRow: { flexDirection: 'row', gap: t.space.sm },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised },
+  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: t.radius.pill, backgroundColor: t.c.surface3 },
   addButton: {
     alignSelf: 'flex-start',
     minHeight: 40,
     minWidth: 120,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceRaised,
+    paddingHorizontal: t.space.lg,
+    borderRadius: t.radius.art,
+    backgroundColor: t.c.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   owned: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
-});
+})
+);
