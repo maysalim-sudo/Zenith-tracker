@@ -18,7 +18,11 @@ import { setPlayerSettings, usePlayerSettings } from './playerSettings';
 import type { PlayableMedia, PlayerCommand, PlayerHandle, PlayerState } from './types';
 import { isAllowedPlayerNavigation } from './navigation';
 import { checkAppMessage } from './protocol';
-import { colors, radius, space } from '@/theme';
+import { chrome } from './chrome';
+import { pickSubtitle } from './subtitlePick';
+import { getSettings } from '@/store/settings';
+import { hexAlpha } from '@/ui/kit/Glass';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 // After the viewer taps into the player, how long a server gets to start a
 // stream before the next one is tried (START_TIMEOUT_MS on desktop).
@@ -50,6 +54,8 @@ export interface PlayerViewProps {
  * over the picture once the stream plays.
  */
 const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView(props, ref) {
+  const t = useTheme();
+  const styles = useStyles();
   const { media, resumeAt, autoplay, fullscreen, onFullscreenChange, onState, onEnded, onNext, onBack, overlay } = props;
   const web = useRef<WebViewRef>(null);
   const token = useMemo(makeToken, []);
@@ -76,6 +82,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbacks = useRef({ onState, onEnded });
+  const subtitlesApplied = useRef(false);
   callbacks.current = { onState, onEnded };
 
   const provider = PROVIDERS[providerIndex];
@@ -163,6 +170,13 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             resumed.current = true;
             if (!serverControlsRef.current) send({ action: 'clean', on: true });
             if (resumeAt && resumeAt > 0 && resumeAt < next.duration - 30 && next.time < 5) send({ action: 'seek', time: resumeAt });
+          }
+          // Your subtitle language, turned on once per video when its tracks first arrive;
+          // what you pick in the panel afterwards stays.
+          if (!subtitlesApplied.current && next.tracks.length > 0) {
+            subtitlesApplied.current = true;
+            const index = pickSubtitle(next.tracks, getSettings().player.subtitleLanguage);
+            if (index >= 0 && next.track !== index) send({ action: 'setTrack', index });
           }
           if (next.event === 'ended') callbacks.current.onEnded?.();
           break;
@@ -317,7 +331,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
 
       {loading && !ready && (
         <View style={styles.center} pointerEvents="none">
-          <ActivityIndicator color={colors.accent} size="large" />
+          <ActivityIndicator color={t.c.accent} size="large" />
         </View>
       )}
 
@@ -401,7 +415,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             <View style={styles.buttonsRow}>
               {(state?.tracks.length ?? 0) > 0 && (
                 <IconButton onPress={() => openPanel('subtitles')} label="Subtitles">
-                  <Captions color={state && state.track >= 0 ? colors.accent : '#fff'} size={20} />
+                  <Captions color={state && state.track >= 0 ? t.c.accent : chrome.white} size={20} />
                 </IconButton>
               )}
               <IconButton onPress={() => openPanel('speed')} label="Speed">
@@ -478,6 +492,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
 });
 
 function IconButton({ children, onPress, label, big, huge }: { children: React.ReactNode; onPress: () => void; label: string; big?: boolean; huge?: boolean }) {
+  const t = useTheme();
+  const styles = useStyles();
   const size = huge ? 72 : big ? 56 : 40;
   return (
     <Pressable
@@ -493,33 +509,35 @@ function IconButton({ children, onPress, label, big, huge }: { children: React.R
 
 export default PlayerView;
 
-const styles = StyleSheet.create({
-  root: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', overflow: 'hidden' },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  root: { width: '100%', aspectRatio: 16 / 9, backgroundColor: chrome.black, overflow: 'hidden' },
   fullscreen: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, aspectRatio: undefined, zIndex: 100 },
-  web: { flex: 1, backgroundColor: '#000' },
+  web: { flex: 1, backgroundColor: chrome.black },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  preTop: { position: 'absolute', top: space.sm, left: space.sm, right: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  controls: { backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'space-between', padding: space.md },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  title: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  subtitle: { color: colors.white70, fontSize: 12, marginTop: 1 },
+  preTop: { position: 'absolute', top: t.space.sm, left: t.space.sm, right: t.space.sm, flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  controls: { backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'space-between', padding: t.space.md },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  title: { color: chrome.white, ...t.text.label },
+  subtitle: { color: chrome.white70, ...t.text.caption, marginTop: 1 },
   middleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36 },
   bottom: { gap: 2 },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  time: { color: colors.white90, fontSize: 12, fontVariant: ['tabular-nums'], fontWeight: '600' },
+  time: { color: chrome.white90, ...t.text.caption, fontVariant: ['tabular-nums'] },
   buttonsRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconButton: { alignItems: 'center', justifyContent: 'center' },
   iconButtonBig: { backgroundColor: 'rgba(0,0,0,0.35)' },
-  serverPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderColor: colors.white20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full },
-  serverText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  nextButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white20, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.full, marginRight: 4 },
-  nextText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  notice: { position: 'absolute', top: 56, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.75)', borderColor: colors.white20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, maxWidth: '90%' },
+  serverPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderColor: chrome.white20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7, borderRadius: t.radius.pill },
+  serverText: { color: chrome.white, ...t.text.meta },
+  nextButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: chrome.white20, paddingHorizontal: 12, paddingVertical: 8, borderRadius: t.radius.pill, marginRight: 4 },
+  nextText: { color: chrome.white, ...t.text.meta },
+  notice: { position: 'absolute', top: 56, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.75)', borderColor: chrome.white20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, borderRadius: t.radius.pill, maxWidth: '90%' },
   buffering: { position: 'absolute', top: 80, alignSelf: 'center' },
   thinTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.2)' },
-  thinFill: { height: 2, backgroundColor: colors.accent },
-  unlockWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.xl },
-  unlock: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accent, paddingHorizontal: 16, height: 40, borderRadius: radius.full },
-  unlockText: { color: '#000', fontWeight: '800', fontSize: 13 },
-  noticeText: { color: '#fff', fontSize: 12, fontWeight: '600', textAlign: 'center' },
-});
+  thinFill: { height: 2, backgroundColor: t.c.accent },
+  unlockWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: t.space.xl },
+  unlock: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.c.accent, paddingHorizontal: 16, height: 40, borderRadius: t.radius.pill },
+  unlockText: { color: chrome.black, ...t.text.meta },
+  noticeText: { color: chrome.white, ...t.text.caption, textAlign: 'center' },
+})
+);

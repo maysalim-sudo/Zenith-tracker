@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { formatTimestamp } from '@/lib/time';
-import { colors, radius } from '@/theme';
+import { chrome } from './chrome';
+import { hexAlpha } from '@/ui/kit/Glass';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 const BUBBLE = 150;
 
@@ -19,6 +21,8 @@ export default function SeekBar({
   onSeek: (time: number) => void;
   onScrub?: (time: number | null) => void;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   const layout = useRef({ x: 0, width: 1 });
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [scrub, setScrub] = useState<number | null>(null);
@@ -84,16 +88,18 @@ export default function SeekBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   hit: { height: 28, justifyContent: 'center' },
-  track: { height: 4, borderRadius: 2, backgroundColor: colors.white20, overflow: 'hidden' },
+  track: { height: 4, borderRadius: 2, backgroundColor: chrome.white20, overflow: 'hidden' },
   trackActive: { height: 8, borderRadius: 4 },
   bubbleWrap: { position: 'absolute', bottom: 30, width: 0, alignItems: 'center', overflow: 'visible' },
-  bubble: { position: 'absolute', bottom: 0, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.8)', borderWidth: 1, borderColor: colors.white20, width: BUBBLE, alignItems: 'center' },
-  bubbleText: { color: '#fff', fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  bubbleTotal: { color: colors.white70, fontSize: 13, fontWeight: '600' },
+  bubble: { position: 'absolute', bottom: 0, paddingHorizontal: 12, paddingVertical: 6, borderRadius: t.radius.card, backgroundColor: 'rgba(0,0,0,0.8)', borderWidth: 1, borderColor: chrome.white20, width: BUBBLE, alignItems: 'center' },
+  bubbleText: { color: chrome.white, ...t.text.rowTitle, fontVariant: ['tabular-nums'] },
+  bubbleTotal: { color: chrome.white70, ...t.text.meta },
   buffered: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: 'rgba(255,255,255,0.35)' },
-  fill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: colors.accent },
-  thumb: { position: 'absolute', width: 14, height: 14, borderRadius: 7, marginLeft: -7, backgroundColor: colors.accent },
+  fill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: t.c.accent },
+  thumb: { position: 'absolute', width: 14, height: 14, borderRadius: 7, marginLeft: -7, backgroundColor: t.c.accent },
   thumbActive: { width: 20, height: 20, borderRadius: 10, marginLeft: -10 },
-});
+})
+);
