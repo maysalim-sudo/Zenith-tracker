@@ -4,7 +4,7 @@
     "slug": "zenith-streaming",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icons/icon-zenith.png",
     "scheme": "zenithstreaming",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#07090A",
@@ -27,6 +27,7 @@
       "./plugins/withAdBlock",
       "./plugins/withReleaseSigning",
       "./plugins/withTrackerQuery",
+      "./plugins/withThemeIcons",
       [
         "expo-splash-screen",
         {

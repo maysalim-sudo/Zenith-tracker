@@ -11,10 +11,12 @@ import { queryClient } from '@/data/library';
 import { useSession } from '@/store/session';
 import { useSettingsLoaded } from '@/store/settings';
 import { useTheme } from '@/ui/theme';
+import { startIconSync } from '@/ui/theme/iconSync';
 
 // Hold the splash until Inter and the saved theme are ready, so the first
 // frame is already in the right font and colours.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+startIconSync();
 
 /** Signing in with a Zenith account comes first: syncing with Zenith Tracker is the point. */
 function AuthGate() {
