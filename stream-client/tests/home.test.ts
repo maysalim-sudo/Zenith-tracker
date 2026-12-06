@@ -78,3 +78,33 @@ test('rows are grouped by reason, at most three, the biggest groups first', () =
   assert.deepEqual(rows[0].items.map((p) => p.tmdbId), [2, 3, 5]);
   assert.equal(rows[1].reason.name, 'Seed 10');
 });
+
+import { planHome } from '../src/lib/home.ts';
+
+const ALL = ['continue', 'picks', 'trending', 'airing', 'popularTv', 'popularMovies', 'anime', 'myList'] as const;
+const base = { rows: [...ALL], hidden: [] as (typeof ALL)[number][], hero: 'pick' as const, hasContinue: true, hasPick: true, hasList: true };
+
+test('planHome keeps the chosen order', () => {
+  const rows = ['anime', 'continue', 'trending', 'picks', 'airing', 'popularTv', 'popularMovies', 'myList'] as const;
+  assert.deepEqual(planHome({ ...base, rows: [...rows] }).rows, [...rows]);
+});
+
+test('planHome drops hidden rows and rows with nothing in them', () => {
+  const plan = planHome({ ...base, hidden: ['anime', 'airing'], hasContinue: false, hasList: false });
+  assert.ok(!plan.rows.includes('anime'));
+  assert.ok(!plan.rows.includes('airing'));
+  assert.ok(!plan.rows.includes('continue'));
+  assert.ok(!plan.rows.includes('myList'));
+  assert.ok(plan.rows.includes('trending'));
+});
+
+test('a continue hero with nothing to continue falls back to a pick, then to none', () => {
+  assert.equal(planHome({ ...base, hero: 'continue', hasContinue: false }).hero, 'pick');
+  assert.equal(planHome({ ...base, hero: 'continue', hasContinue: false, hasPick: false }).hero, null);
+  assert.equal(planHome({ ...base, hero: 'continue' }).hero, 'continue');
+  assert.equal(planHome({ ...base, hero: 'hidden' }).hero, null);
+});
+
+test('everything hidden gives an empty home', () => {
+  assert.deepEqual(planHome({ ...base, hidden: [...ALL], hero: 'hidden' }), { hero: null, rows: [] });
+});
