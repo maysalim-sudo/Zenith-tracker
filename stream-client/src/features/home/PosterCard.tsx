@@ -7,12 +7,12 @@ import { Press, Skeleton, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 /** A poster (2:3) with the 1-px cover ring, its title under it. */
-export function PosterCard({ item, width }: { item: CatalogItem; width: number }) {
+export function PosterCard({ item, width, onLongPress, caption }: { item: CatalogItem; width: number; onLongPress?: () => void; caption?: string }) {
   const t = useTheme();
   const uri = poster(item.posterPath, 'w342');
   const h = Math.round(width * 1.5);
   return (
-    <Press onPress={() => openTitle(item.mediaType, item.tmdbId)} pressedFill={null} accessibilityRole="button" accessibilityLabel={item.title} style={{ width, gap: t.space.sm }}>
+    <Press onPress={() => openTitle(item.mediaType, item.tmdbId)} onLongPress={onLongPress} delayLongPress={350} pressedFill={null} accessibilityRole="button" accessibilityLabel={item.title} style={{ width, gap: t.space.sm }}>
       <View style={{ width, height: h, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: t.c.surface2 }}>
         {uri ? (
           <Image source={{ uri }} style={{ width, height: h }} contentFit="cover" transition={t.reduceMotion ? 0 : t.motion.standard} recyclingKey={uri} />
@@ -29,7 +29,11 @@ export function PosterCard({ item, width }: { item: CatalogItem; width: number }
         <Txt variant="meta" numberOfLines={1}>
           {item.title}
         </Txt>
-        {item.year ? (
+        {caption ? (
+          <Txt variant="caption" tone="accent" numberOfLines={1}>
+            {caption}
+          </Txt>
+        ) : item.year ? (
           <Txt variant="caption" tone="secondary">
             {[item.mediaType === 'tv' ? 'Series' : 'Movie', item.year].join(' · ')}
           </Txt>
