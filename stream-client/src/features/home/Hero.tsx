@@ -112,8 +112,8 @@ function Fade() {
   const t = useTheme();
   return (
     <LinearGradient
-      colors={[hexAlpha(t.c.page, 0.5), 'transparent', hexAlpha(t.c.page, 0.35), t.c.page]}
-      locations={[0, 0.22, 0.6, 1]}
+      colors={[hexAlpha(t.c.page, 0.5), 'transparent', hexAlpha(t.c.page, 0.55), hexAlpha(t.c.page, 0.9), t.c.page]}
+      locations={[0, 0.22, 0.48, 0.72, 1]}
       style={StyleSheet.absoluteFill}
     />
   );

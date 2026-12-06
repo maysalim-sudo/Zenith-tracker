@@ -1,18 +1,12 @@
 import type React from 'react';
-import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSignIn } from '@/data/account';
 import { useSettings } from '@/store/settings';
 import { Button, Field, Txt } from '@/ui/kit';
-import { useTheme, type ThemeName } from '@/ui/theme';
-
-const LOGOS: Record<ThemeName, number> = {
-  zenith: require('../../assets/icons/icon-zenith.png'),
-  velvet: require('../../assets/icons/icon-velvet.png'),
-  noir: require('../../assets/icons/icon-noir.png'),
-};
+import { useTheme } from '@/ui/theme';
+import { ZenithMark } from '@/ui/ZenithMark';
 
 /** Sign in with your Zenith account: the same one as Zenith Tracker. */
 export default function SignIn() {
@@ -30,7 +24,7 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: t.space.xxl, gap: t.space.lg, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
           <View style={{ alignItems: 'center', gap: t.space.md, marginBottom: t.space.xxl }}>
-            <Image source={LOGOS[theme]} style={{ width: 88, height: 88, borderRadius: t.radius.panel }} accessibilityIgnoresInvertColors />
+            <ZenithMark theme={theme} size={88} />
             <Txt variant="sectionTitle" color={t.c.accent} style={{ fontFamily: 'Doto_800ExtraBold', letterSpacing: 2 }} accessibilityRole="header" accessibilityLabel="Zenith Streaming">
               ZENITH STREAMING
             </Txt>

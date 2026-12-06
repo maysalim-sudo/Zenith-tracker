@@ -3,7 +3,8 @@ import { Press } from './Press';
 import { Txt } from './Text';
 
 /** Drawn 34, touchable 48. Selected takes the accent. */
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+/** On a poster-tinted page, pass that page's accent and ink so the chip matches it. */
+export function Chip({ label, selected, onPress, accent, onAccent }: { label: string; selected?: boolean; onPress?: () => void; accent?: string; onAccent?: string }) {
   const t = useTheme();
   return (
     <Press
@@ -16,10 +17,10 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
         paddingHorizontal: t.space.md,
         borderRadius: t.radius.pill,
         justifyContent: 'center',
-        backgroundColor: selected ? t.c.accent : t.c.fillControl,
+        backgroundColor: selected ? (accent ?? t.c.accent) : t.c.fillControl,
       }}
     >
-      <Txt variant="meta" color={selected ? t.c.onAccent : t.c.text}>
+      <Txt variant="meta" color={selected ? (onAccent ?? t.c.onAccent) : t.c.text}>
         {label}
       </Txt>
     </Press>

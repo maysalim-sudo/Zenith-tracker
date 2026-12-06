@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { useTheme } from '../theme';
+import { contrast, useTheme } from '../theme';
 
 const TRACK_W = 64;
 const TRACK_H = 28;
@@ -21,13 +21,16 @@ export function Switch({ value, onValueChange, label, disabled }: { value: boole
     on.value = t.reduceMotion ? (value ? 1 : 0) : withSpring(value ? 1 : 0, t.motion.springMove);
   }, [value, t.reduceMotion, on, t.motion.springMove]);
   const accent = t.c.accent;
+  // A white knob vanishes on a near-white accent (Noir): there it takes the page colour.
+  const knobOn = contrast(accent, '#FFFFFF') < 1.5 ? t.c.page : '#FFFFFF';
   const off = t.c.surface4;
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [off, accent]) }));
   const thumb = useAnimatedStyle(() => {
     const w = THUMB_W * stretch.value;
+    const knob = interpolateColor(on.value, [0, 1], ['#FFFFFF', knobOn]);
     const left = PAD + on.value * (TRACK_W - THUMB_W - PAD * 2);
     // Stretch away from the edge it's leaving: when on, grow to the left.
-    return { width: w, transform: [{ translateX: left - (on.value > 0.5 ? w - THUMB_W : 0) }] };
+    return { width: w, backgroundColor: knob, transform: [{ translateX: left - (on.value > 0.5 ? w - THUMB_W : 0) }] };
   });
   return (
     <Pressable
@@ -42,7 +45,7 @@ export function Switch({ value, onValueChange, label, disabled }: { value: boole
       style={{ opacity: disabled ? 0.38 : 1 }}
     >
       <Animated.View style={[{ width: TRACK_W, height: TRACK_H, borderRadius: TRACK_H / 2, justifyContent: 'center' }, track]}>
-        <Animated.View style={[{ position: 'absolute', height: THUMB_H, borderRadius: THUMB_H / 2, backgroundColor: '#FFFFFF' }, thumb]} />
+        <Animated.View style={[{ position: 'absolute', height: THUMB_H, borderRadius: THUMB_H / 2 }, thumb]} />
       </Animated.View>
     </Pressable>
   );

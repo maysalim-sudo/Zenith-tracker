@@ -193,7 +193,7 @@ function Episodes({
       {seasons.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: t.space.lg }}>
           {seasons.map((s) => (
-            <Chip key={s} label={`Season ${s}`} selected={s === shown} onPress={() => onSeason(s)} />
+            <Chip key={s} label={`Season ${s}`} selected={s === shown} onPress={() => onSeason(s)} accent={pal.accent} onAccent={pal.page} />
           ))}
         </ScrollView>
       ) : null}
