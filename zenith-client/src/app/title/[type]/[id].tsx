@@ -12,7 +12,10 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
+import { usePosterPalette } from '@/features/title/usePosterPalette';
+import { hexAlpha } from '@/ui/kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '@/ads/AdSlot';
 import { Button } from '@/components/Button';
@@ -48,6 +51,10 @@ export default function TitleScreen() {
   const { data: entry } = useEntry(type, id);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // The page takes its colour from the poster (Poster colour setting), fading in when it's new.
+  const pal = usePosterPalette(poster(details?.posterPath ?? null, 'w185'));
+  const ms = t.reduceMotion || !pal.fresh ? 0 : t.motion.emphasised;
+  const pageStyle = useAnimatedStyle(() => ({ backgroundColor: withTiming(pal.page, { duration: ms }) }), [pal.page, ms]);
   const posterWidth = Math.min(220, Math.round(Math.min(width, 720) * 0.55));
 
   const scrollY = useSharedValue(0);
@@ -70,9 +77,9 @@ export default function TitleScreen() {
     Share.share({ message: `${details.title} — https://www.themoviedb.org/${type}/${details.tmdbId}` }).catch(() => {});
 
   return (
-    <View style={styles.screen}>
+    <Animated.View style={[styles.screen, pageStyle]}>
       <Animated.View style={[styles.topBar, { paddingTop: insets.top, height: insets.top + 56 }]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, styles.topBarBg, barStyle]} />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.topBarBg, { backgroundColor: hexAlpha(pal.page, 0.94) }, barStyle]} />
         <IconButton icon="arrow-back" tone="glass" accessibilityLabel="Back" onPress={back} />
         <Animated.View style={[styles.barTitle, barTitleStyle]}>
           <Text variant="heading" numberOfLines={1}>
@@ -102,7 +109,7 @@ export default function TitleScreen() {
               <Image source={{ uri: poster(details.posterPath, 'w185')! }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
             )}
             <LinearGradient
-              colors={['rgba(14,17,17,0.35)', 'rgba(14,17,17,0.7)', t.c.page]}
+              colors={[hexAlpha(pal.page, 0.35), hexAlpha(pal.page, 0.7), pal.page]}
               locations={[0, 0.6, 1]}
               style={StyleSheet.absoluteFill}
             />
@@ -153,7 +160,7 @@ export default function TitleScreen() {
           )}
         </Animated.ScrollView>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -508,7 +515,7 @@ const useStyles = makeStyles((t) =>
     gap: t.space.sm,
     paddingHorizontal: t.space.md,
   },
-  topBarBg: { backgroundColor: 'rgba(14,17,17,0.94)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.c.outline },
+  topBarBg: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.c.outline },
   barTitle: { flex: 1 },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   content: { paddingHorizontal: t.space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
