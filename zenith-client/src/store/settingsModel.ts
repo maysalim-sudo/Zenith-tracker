@@ -6,7 +6,7 @@ import type { ThemeName } from '../ui/theme/themes';
 
 export type GlassStyle = 'glass' | 'frost' | 'solid';
 export type ReduceMotion = 'system' | 'on' | 'off';
-export type LibrarySort = 'recent' | 'title' | 'added';
+export type LibrarySort = 'recent' | 'title';
 
 export interface Settings {
   theme: ThemeName;
@@ -45,7 +45,7 @@ export function mergeSettings(saved: unknown): Settings {
     glass: oneOf(raw.glass, ['glass', 'frost', 'solid'] as const, d.glass),
     posterColour: typeof raw.posterColour === 'boolean' ? raw.posterColour : d.posterColour,
     reduceMotion: oneOf(raw.reduceMotion, ['system', 'on', 'off'] as const, d.reduceMotion),
-    librarySort: oneOf(raw.librarySort, ['recent', 'title', 'added'] as const, d.librarySort),
+    librarySort: oneOf(raw.librarySort, ['recent', 'title'] as const, d.librarySort),
   };
 }
 

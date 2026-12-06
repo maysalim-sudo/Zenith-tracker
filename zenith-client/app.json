@@ -39,6 +39,7 @@
       "expo-router",
       "./plugins/withReleaseSigning",
       "./plugins/withStreamingQuery",
+      "./plugins/withThemeIcons",
       [
         "expo-splash-screen",
         {

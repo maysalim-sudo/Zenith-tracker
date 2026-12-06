@@ -13,6 +13,7 @@ import { Fab } from '@/components/Fab';
 import { useLibrary } from '@/data/library';
 import { STATUS_LABEL } from '@/lib/format';
 import type { LibraryItem, Status } from '@/lib/types';
+import { setSettings, useSettings } from '@/store/settings';
 import { makeStyles, space, useTheme } from '@/ui/theme';
 
 type Kind = 'all' | 'tv' | 'anime' | 'movie';
@@ -28,7 +29,9 @@ export default function LibraryScreen() {
   const { width } = useWindowDimensions();
   const [status, setStatus] = useState<Status | 'all'>('all');
   const [kind, setKind] = useState<Kind>('all');
-  const [sort, setSort] = useState<Sort>('recent');
+  // The order is a setting: it stays the same next time, and Settings can change it too.
+  const sort: Sort = useSettings().librarySort;
+  const setSort = (next: (s: Sort) => Sort) => setSettings({ librarySort: next(sort) });
   const [query, setQuery] = useState('');
 
   const contentWidth = Math.min(width, 960) - t.space.lg * 2;

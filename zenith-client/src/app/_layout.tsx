@@ -20,8 +20,10 @@ import { useSession } from '@/store/session';
 import { useSettingsLoaded } from '@/store/settings';
 import { UndoBar } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { startIconSync } from '@/ui/theme/iconSync';
 
 SplashScreen.preventAutoHideAsync();
+startIconSync();
 
 // The last data each screen loaded is saved on the device, so a bad or missing
 // connection still opens straight into your shows instead of a spinner.
