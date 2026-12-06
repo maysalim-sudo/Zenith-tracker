@@ -35,13 +35,13 @@ const useStyles = makeStyles((t) =>
     bottom: t.space.lg,
     width: 60,
     height: 60,
-    borderRadius: 30,
+    borderRadius: t.radius.pill,
     shadowColor: t.c.accent,
     shadowOpacity: 0.45,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  fill: { flex: 1, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  fill: { flex: 1, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center' },
 })
 );

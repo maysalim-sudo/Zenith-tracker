@@ -10,7 +10,7 @@ import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { useSignIn, useSignUp } from '@/data/account';
 import { useGuest } from '@/store/guest';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 type Mode = 'signin' | 'signup';
 
@@ -141,7 +141,7 @@ function Field({
   const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
-      <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+      <Text variant="caption" tone="muted" style={{ fontFamily: font('600') }}>
         {label}
       </Text>
       <TextInput
@@ -177,7 +177,6 @@ const useStyles = makeStyles((t) =>
     borderColor: t.c.fillSelected,
     color: t.c.text,
     ...t.text.body,
-    fontSize: 16, // ≥16 so iOS Safari doesn't zoom on focus
   },
 })
 );

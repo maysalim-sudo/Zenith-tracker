@@ -34,7 +34,7 @@ import { seasonWatchedCount } from '@/lib/progress';
 import { daysUntil, episodeCode, plural, poster, profile, relativeDay, STATUS_LABEL } from '@/lib/format';
 import type { LibraryItem, MediaType, MovieDetails, ProgressAction, SeasonSummary, TvDetails } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 const BACKDROP = 440;
 
@@ -203,7 +203,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
           )}
         </PressableScale>
         <Pressable onPress={() => addAs(secondary)} hitSlop={10} accessibilityRole="button" disabled={add.isPending}>
-          <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+          <Text variant="caption" tone="muted" style={{ fontFamily: font('600') }}>
             {type === 'tv' ? 'Save for later instead' : 'Already watched it'}
           </Text>
         </Pressable>
@@ -278,7 +278,7 @@ function Facts({ details, type }: { details: TvDetails | MovieDetails; type: Med
         <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
           {i > 0 && <View style={styles.dot} />}
           <View style={styles.pill}>
-            <Text variant="caption" style={{ fontWeight: '600' }}>
+            <Text variant="caption" style={{ fontFamily: font('600') }}>
               {c}
             </Text>
           </View>
@@ -295,7 +295,7 @@ function Overview({ text }: { text: string }) {
   if (!text) return null;
   return (
     <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityHint={open ? 'Collapse' : 'Expand'} style={{ marginTop: t.space.sm }}>
-      <Text tone="muted" numberOfLines={open ? undefined : 4} style={{ fontSize: 16, lineHeight: 23 }}>
+      <Text tone="muted" numberOfLines={open ? undefined : 4} style={t.text.body}>
         {text}
       </Text>
       {!open && text.length > 200 && (
@@ -352,7 +352,7 @@ function Trailer({ videoKey }: { videoKey: string }) {
       >
         <Image source={{ uri: `https://img.youtube.com/vi/${videoKey}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         <View style={styles.play}>
-          <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 3 }} />
+          <Ionicons name="play" size={30} color={t.c.text} style={{ marginLeft: 3 }} />
         </View>
       </PressableScale>
     </View>
@@ -475,7 +475,7 @@ function Cast({ cast }: { cast: TvDetails['cast'] }) {
                 <Ionicons name="person" size={32} color={t.c.textTertiary} />
               </View>
             )}
-            <Text variant="caption" numberOfLines={1} style={{ fontWeight: '700', color: t.c.text }}>
+            <Text variant="caption" numberOfLines={1} style={{ fontFamily: font('700'), color: t.c.text }}>
               {c.name}
             </Text>
             <Text variant="caption" tone="faint" numberOfLines={1}>
@@ -520,7 +520,7 @@ const useStyles = makeStyles((t) =>
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   content: { paddingHorizontal: t.space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
   poster: {
-    shadowColor: '#000',
+    shadowColor: '#000', /* raw-ok: shadows are black in every theme (DESIGN.md) */
     shadowOpacity: 0.55,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
@@ -584,7 +584,7 @@ const useStyles = makeStyles((t) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
-  play: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  play: { width: 64, height: 64, borderRadius: t.radius.pill, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   seasonRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: 60 },
   seasonMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: 56 },
   castPhoto: { width: 112, height: 150, borderRadius: t.radius.card, backgroundColor: t.c.surface3 },

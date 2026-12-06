@@ -11,7 +11,7 @@ import { useSeason, useTv } from '@/data/catalog';
 import { useEntry, useLibraryActions } from '@/data/library';
 import { episodeCode, parseDay, relativeDay, still } from '@/lib/format';
 import { toast } from '@/store/toast';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 /** Episode details as a sheet: still, synopsis, air date, and a watched toggle. */
 export default function EpisodeSheet() {
@@ -61,7 +61,7 @@ export default function EpisodeSheet() {
             <Image source={{ uri: still(ep.stillPath)! }} style={styles.still} contentFit="cover" transition={150} />
           ) : null}
           <View style={{ gap: 4, marginTop: t.space.lg }}>
-            <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+            <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
               {show.data?.title} · {episodeCode(seasonNumber, episodeNumber)}
             </Text>
             <Text variant="title">{ep.name}</Text>

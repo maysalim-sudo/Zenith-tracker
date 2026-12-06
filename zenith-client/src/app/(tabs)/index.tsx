@@ -21,7 +21,7 @@ import type { LibraryItem, UpNextEntry } from '@/lib/types';
 import { usePrefs, type UpNextKind, type UpNextSort } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { toast } from '@/store/toast';
-import { ease, makeStyles, useTheme } from '@/ui/theme';
+import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { usePendingRemovals } from '@/store/pendingRemoval';
 import { itemKey } from '@/lib/format';
 
@@ -148,7 +148,7 @@ function ShowsList({ guest }: { guest: boolean }) {
                     accessibilityLabel={showWaiting ? 'Hide up to date shows' : 'Show up to date shows'}
                     style={styles.toggle}
                   >
-                    <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+                    <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
                       {showWaiting ? 'Hide' : 'Show'}
                     </Text>
                   </PressableScale>

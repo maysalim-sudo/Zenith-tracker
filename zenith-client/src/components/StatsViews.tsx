@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { STATUS_LABEL } from '@/lib/format';
 import type { Stats, StatsRange, Status } from '@/lib/types';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
 
@@ -54,15 +54,15 @@ export function HeroTime({ minutes, range }: { minutes: number; range: StatsRang
           min
         </Text>
       </View>
-      <Text tone="muted" style={{ fontSize: 16, lineHeight: 23 }}>
+      <Text tone="muted" style={t.text.body}>
         {minutes === 0 ? (
           'Nothing watched yet in this period.'
         ) : (
           <>
             in front of the screen. That's{' '}
             {parts.map(([n, unit], i) => (
-              <Text key={unit} tone="muted" style={{ fontSize: 16 }}>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: t.c.text }}>
+              <Text key={unit} tone="muted" style={t.text.body}>
+                <Text style={{ ...t.text.rowTitle, color: t.c.text }}>
                   {n} {unit}
                 </Text>
                 {i < parts.length - 2 ? ', ' : i === parts.length - 2 ? ' and ' : ''}
@@ -172,7 +172,7 @@ export function MonthlyChart({ monthly }: { monthly: Stats['monthly'] }) {
       <View style={styles.axis}>
         {months.map((m, i) => (
           <View key={m.key} style={{ flex: 1, alignItems: 'center' }}>
-            <Text variant="caption" tone={selected === i ? 'teal' : 'faint'} style={{ fontSize: 11 }}>
+            <Text variant="micro" tone={selected === i ? 'teal' : 'faint'}>
               {m.date.toLocaleDateString(undefined, { month: 'narrow' })}
             </Text>
           </View>
@@ -232,8 +232,8 @@ const useStyles = makeStyles((t) =>
     gap: t.space.sm,
   },
   heroNumber: { flexDirection: 'row', alignItems: 'baseline', gap: t.space.sm },
-  heroValue: { fontSize: 64, lineHeight: 72, fontWeight: '800', letterSpacing: -2, color: t.c.text, flexShrink: 1 },
-  pointLabel: { position: 'absolute', width: 60, textAlign: 'center', fontWeight: '700' },
+  heroValue: { fontSize: 64, lineHeight: 72, fontFamily: font('700'), letterSpacing: -2, color: t.c.text, flexShrink: 1 }, /* raw-ok: the one huge number on Profile */
+  pointLabel: { position: 'absolute', width: 60, textAlign: 'center', fontFamily: font('700') },
   axis: { flexDirection: 'row', marginTop: 6 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
   statusLabel: { width: 96 },

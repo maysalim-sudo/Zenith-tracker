@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { ease, makeStyles, useTheme } from '@/ui/theme';
+import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 
 interface Props<T extends string> {
@@ -29,8 +29,8 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
     if (!l) return;
     // First placement snaps; later changes travel.
     const animate = w.get() > 0 && !reduced;
-    x.set(animate ? withTiming(l.x, { duration: 250, easing: ease.inOut }) : l.x);
-    w.set(animate ? withTiming(l.width, { duration: 250, easing: ease.inOut }) : l.width);
+    x.set(animate ? withTiming(l.x, { duration: t.motion.standard, easing: ease.inOut }) : l.x);
+    w.set(animate ? withTiming(l.width, { duration: t.motion.standard, easing: ease.inOut }) : l.width);
   }, [value, layouts, reduced, x, w]);
 
   const pill = useAnimatedStyle(() => ({ width: w.get(), transform: [{ translateX: x.get() }] }));
@@ -85,6 +85,6 @@ const useStyles = makeStyles((t) =>
     backgroundColor: t.c.surface3,
   },
   segment: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  label: { fontWeight: '700' },
+  label: { fontFamily: font('700') },
 })
 );

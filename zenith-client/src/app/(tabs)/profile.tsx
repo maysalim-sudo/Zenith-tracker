@@ -19,7 +19,7 @@ import { useStats } from '@/data/library';
 import { formatMinutes } from '@/lib/format';
 import type { StatsRange, StatsType } from '@/lib/types';
 import { useSession } from '@/store/session';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 const TYPES: { value: StatsType; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -129,7 +129,7 @@ export default function ProfileScreen() {
                     <View style={styles.genres}>
                       {s.genres.map((g) => (
                         <View key={g.name} style={styles.genre}>
-                          <Text variant="caption" style={{ fontWeight: '600' }}>
+                          <Text variant="caption" style={{ fontFamily: font('600') }}>
                             {g.name}
                           </Text>
                           <Text variant="caption" tone="faint">

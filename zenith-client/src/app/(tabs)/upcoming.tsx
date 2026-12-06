@@ -70,7 +70,7 @@ export default function UpcomingScreen() {
             <View style={styles.timeline}>
               {/* One continuous rail behind every row; each day's countdown sits on it. */}
               <LinearGradient
-                colors={[t.c.accent, t.c.accent, '#17524C']}
+                colors={[t.c.accent, t.c.accent, t.c.accentDeep]}
                 style={styles.rail}
                 pointerEvents="none"
               />
@@ -97,7 +97,7 @@ export default function UpcomingScreen() {
                     </View>
                     <Poster path={ep.posterPath} title={ep.showName} width={posterWidth} size="w185" rounded={t.radius.card} />
                     <View style={styles.info}>
-                      <Text variant="heading" numberOfLines={1} style={{ fontSize: 18 }}>
+                      <Text variant="heading" numberOfLines={1}>
                         {ep.showName}
                       </Text>
                       <View style={styles.line}>
@@ -145,8 +145,8 @@ const useStyles = makeStyles((t) =>
     marginBottom: 4,
   },
   dotSmall: { width: 8, height: 8, borderRadius: 4, borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.5)' },
-  countValue: { color: t.c.onAccent, fontSize: 20, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
-  countUnit: { color: t.c.onAccent, fontSize: 13, lineHeight: 16, fontWeight: '600' },
+  countValue: { color: t.c.onAccent, ...t.text.cardTitle, textAlign: 'center' },
+  countUnit: { color: t.c.onAccent, ...t.text.meta },
   info: { flex: 1, gap: t.space.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
   ad: { marginHorizontal: t.space.lg, marginTop: t.space.xxl },

@@ -17,7 +17,7 @@ import { useLibrary, useLibraryActions } from '@/data/library';
 import { itemKey } from '@/lib/format';
 import type { CatalogItem, Pick } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 /** The chips. Before typing: Best match = personal picks, the others = trending lists. */
 type Chip = 'best' | 'trending' | 'tv' | 'movie';
@@ -166,7 +166,7 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
       <View style={styles.rowInfo}>
         <Pressable onPress={() => openTitle(item.mediaType, item.tmdbId)} style={styles.titleRow}>
           <Ionicons name={isMovie ? 'film-outline' : 'tv-outline'} size={20} color={t.c.textSecondary} style={{ marginTop: 2 }} />
-          <Text variant="heading" numberOfLines={2} style={{ flex: 1, fontSize: 18, lineHeight: 23 }}>
+          <Text variant="heading" numberOfLines={2} style={{ flex: 1 }}>
             {item.title}
           </Text>
         </Pressable>
@@ -183,7 +183,7 @@ function ResultRow({ item, owned, reason }: { item: CatalogItem; owned: boolean;
         {owned ? (
           <View style={styles.owned}>
             <Ionicons name="checkmark-circle" size={18} color={t.c.accent} />
-            <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+            <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
               In your library
             </Text>
           </View>
@@ -206,7 +206,7 @@ function Pill({ label }: { label: string }) {
   const styles = useStyles();
   return (
     <View style={styles.pill}>
-      <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+      <Text variant="caption" tone="muted" style={{ fontFamily: font('600') }}>
         {label}
       </Text>
     </View>

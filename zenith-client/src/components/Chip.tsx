@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { css } from 'react-native-reanimated';
-import { cssEase, makeStyles, radius, space, useTheme } from '@/ui/theme';
+import { cssEase, font, makeStyles, radius, space, useTheme } from '@/ui/theme';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -21,7 +21,7 @@ export function Chip({ label, count, active, onPress }: Props) {
       accessibilityState={{ selected: active }}
       style={[motion.chip, { backgroundColor: active ? t.c.accent : t.c.surface2, borderColor: active ? t.c.accent : t.c.fillSelected }]}
     >
-      <Text variant="caption" style={{ color: active ? t.c.onAccent : t.c.text, fontWeight: '700' }}>
+      <Text variant="caption" style={{ color: active ? t.c.onAccent : t.c.text, fontFamily: font('700') }}>
         {label}
         {count !== undefined && (
           <Text variant="caption" style={{ color: active ? t.c.onAccent : t.c.textTertiary }}>

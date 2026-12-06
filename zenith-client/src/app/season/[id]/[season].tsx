@@ -165,7 +165,7 @@ const useStyles = makeStyles((t) =>
   screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, paddingHorizontal: t.space.sm, paddingVertical: t.space.sm },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 19 },
+  headerTitle: { flex: 1, textAlign: 'center', ...t.text.cardTitle },
   markAll: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   progress: {
     flexDirection: 'row',

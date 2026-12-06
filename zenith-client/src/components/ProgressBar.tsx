@@ -33,7 +33,7 @@ export function ProgressBar({ value, height = 4, tone = 'teal', style }: Props) 
   useEffect(() => {
     if (!trackWidth) return;
     const target = clamped * trackWidth;
-    width.set(reduced ? target : withTiming(target, { duration: 250, easing: ease.out }));
+    width.set(reduced ? target : withTiming(target, { duration: t.motion.standard, easing: ease.out }));
   }, [clamped, trackWidth, reduced, width]);
 
   const fillStyle = useAnimatedStyle(() => ({ width: width.get() }));

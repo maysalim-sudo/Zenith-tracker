@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsOffline } from '@/lib/network';
-import { ease, makeStyles, useTheme } from '@/ui/theme';
+import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 
 // Enters and leaves from the same (top) edge; leaving is quicker than arriving.
@@ -21,7 +21,7 @@ export function OfflineBanner() {
       {offline && (
         <Animated.View entering={ENTER} exiting={EXIT} style={styles.pill} accessibilityLiveRegion="polite" accessibilityRole="alert">
           <Ionicons name="cloud-offline-outline" size={16} color={t.c.warn} />
-          <Text variant="caption" style={{ fontWeight: '700' }}>
+          <Text variant="caption" style={{ fontFamily: font('700') }}>
             Offline · showing saved data
           </Text>
         </Animated.View>

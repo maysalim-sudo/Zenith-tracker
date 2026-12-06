@@ -148,7 +148,7 @@ const useStyles = makeStyles((t) =>
     alignSelf: 'center',
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: t.radius.sheet,
     backgroundColor: t.c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -164,7 +164,7 @@ const useStyles = makeStyles((t) =>
     borderColor: t.c.fillSelected,
     marginVertical: t.space.sm,
   },
-  code: { fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: 6, color: t.c.text, fontVariant: ['tabular-nums'] },
+  code: { ...t.text.display, letterSpacing: 6, color: t.c.text, fontVariant: ['tabular-nums'] },
   waiting: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: t.space.sm },
 })
 );

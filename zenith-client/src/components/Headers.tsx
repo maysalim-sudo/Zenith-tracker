@@ -103,6 +103,6 @@ const useStyles = makeStyles((t) =>
     borderColor: t.c.fillSelected,
   },
   // 16px minimum keeps iOS Safari from zooming the page on focus (Expo web).
-  input: { flex: 1, color: t.c.text, ...t.text.body, fontSize: 16, paddingVertical: 0 },
+  input: { flex: 1, color: t.c.text, ...t.text.body, paddingVertical: 0 },
 })
 );

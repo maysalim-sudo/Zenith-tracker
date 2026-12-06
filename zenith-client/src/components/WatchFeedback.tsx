@@ -38,7 +38,7 @@ function DrawnCheck({ size = 32 }: { size?: number }) {
   const reduced = useReducedMotion();
   const offset = useSharedValue(reduced ? 0 : CHECK_LENGTH);
   useEffect(() => {
-    if (!reduced) offset.set(withDelay(90, withTiming(0, { duration: 240, easing: ease.out })));
+    if (!reduced) offset.set(withDelay(90, withTiming(0, { duration: t.motion.standard, easing: ease.out })));
   }, [offset, reduced]);
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: offset.get() }));
   return (

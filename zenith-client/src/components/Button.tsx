@@ -43,7 +43,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
       {/* Keep the label in the layout while loading so the button never changes width. */}
       <View style={[styles.row, loading && styles.hidden]}>
         {icon && <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={fg} />}
-        <Text variant={size === 'sm' ? 'caption' : 'bodyStrong'} style={{ color: fg, fontWeight: '700' }}>
+        <Text variant={size === 'sm' ? 'caption' : 'bodyStrong'} style={{ color: fg }}>
           {label}
         </Text>
       </View>

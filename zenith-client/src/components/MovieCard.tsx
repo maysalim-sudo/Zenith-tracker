@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { LibraryItem } from '@/lib/types';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { Poster } from './Poster';
 import { openTitle } from './PosterCard';
 import { PressableScale } from './PressableScale';
@@ -27,7 +27,7 @@ function MovieCardBase({ item, onWatch }: { item: LibraryItem; onWatch: (item: L
       </Pressable>
       <View style={styles.info}>
         <Pressable onPress={() => openTitle('movie', item.tmdbId)}>
-          <Text variant="title" numberOfLines={2} style={{ fontSize: 19, lineHeight: 24 }}>
+          <Text variant="title" numberOfLines={2}>
             {item.showName}
           </Text>
           {facts ? (
@@ -43,7 +43,7 @@ function MovieCardBase({ item, onWatch }: { item: LibraryItem; onWatch: (item: L
         </Pressable>
         <View style={styles.actions}>
           <PressableScale onPress={() => openTitle('movie', item.tmdbId)} style={styles.infoButton} accessibilityRole="button">
-            <Text variant="caption" style={{ fontWeight: '700' }}>
+            <Text variant="caption" style={{ fontFamily: font('700') }}>
               Details
             </Text>
           </PressableScale>
@@ -81,7 +81,7 @@ const useStyles = makeStyles((t) =>
   check: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: t.radius.bar,
     borderWidth: 1.5,
     borderColor: t.c.accent,
     alignItems: 'center',

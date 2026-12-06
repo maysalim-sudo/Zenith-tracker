@@ -35,7 +35,7 @@ export function IconButton({ icon, onPress, accessibilityLabel, tone = 'surface'
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-  base: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  base: { width: 40, height: 40, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center' },
   surface: { backgroundColor: t.c.surface3 },
   glass: { backgroundColor: 'rgba(14,17,17,0.6)', borderWidth: StyleSheet.hairlineWidth, borderColor: t.c.fillSelected },
   plain: {},

@@ -2,7 +2,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { positionFor, useStreamingInstalled, useTitlePositions } from '@/data/positions';
 import type { MediaType } from '@/lib/types';
 import { positionLabel, positionShare, watchUrl } from '@/lib/watchLink';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { Button } from './Button';
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
@@ -34,7 +34,7 @@ export function WatchInStreaming({
     <View style={[styles.wrap, style]}>
       {at ? (
         <View style={styles.row}>
-          <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+          <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
             {positionLabel(at.seconds)}
           </Text>
           <ProgressBar value={positionShare(at.seconds, at.duration)} height={3} tone="teal" style={{ flex: 1 }} />

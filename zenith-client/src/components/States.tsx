@@ -120,7 +120,7 @@ const useStyles = makeStyles((t) =>
   iconWell: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: t.radius.pill,
     backgroundColor: t.c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',

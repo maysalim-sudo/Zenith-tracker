@@ -39,7 +39,7 @@ export function GlowEmpty({ message, action }: Props) {
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
   wrap: { minHeight: 420, alignItems: 'center', justifyContent: 'center', gap: t.space.lg, paddingHorizontal: t.space.xxl },
-  message: { textAlign: 'center', fontSize: 16, lineHeight: 23 },
+  message: { textAlign: 'center', ...t.text.body },
   button: {
     flexDirection: 'row',
     alignItems: 'center',

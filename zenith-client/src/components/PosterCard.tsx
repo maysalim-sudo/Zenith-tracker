@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CatalogItem, MediaType } from '@/lib/types';
-import { makeStyles, useTheme } from '@/ui/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { Poster } from './Poster';
 import { PressableScale } from './PressableScale';
 import { ProgressBar } from './ProgressBar';
@@ -97,14 +97,14 @@ export function Rail({ title, items, loading, owned }: RailProps) {
 
 const useStyles = makeStyles((t) =>
   StyleSheet.create({
-  title: { marginTop: 6, color: t.c.text, fontWeight: '600' },
+  title: { marginTop: 6, color: t.c.text, fontFamily: font('600') },
   owned: {
     position: 'absolute',
     top: 6,
     right: 6,
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: t.radius.control,
     backgroundColor: t.c.accent,
     alignItems: 'center',
     justifyContent: 'center',

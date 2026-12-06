@@ -18,7 +18,7 @@ import { daysUntil, episodeCode, plural, relativeDay } from '@/lib/format';
 import { positionFor, useRecentPositions, useStreamingInstalled } from '@/data/positions';
 import type { UpNextEntry } from '@/lib/types';
 import { positionLabel, positionShare, watchUrl } from '@/lib/watchLink';
-import { cssEase, makeStyles, useTheme } from '@/ui/theme';
+import { cssEase, font, makeStyles, useTheme, radius } from '@/ui/theme';
 import { Badge } from './Chip';
 import { Poster } from './Poster';
 import { PressableScale } from './PressableScale';
@@ -118,7 +118,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
         .onEnd((e) => {
           const projected = x.get() + project(e.velocityX);
           if (projected > COMMIT_DISTANCE && x.get() > 24) scheduleOnRN(commit);
-          x.set(withSpring(0, { duration: 400, dampingRatio: 0.8, velocity: e.velocityX }));
+          x.set(withSpring(0, { ...springBack, velocity: e.velocityX }));
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [canWatch, busy, entry]
@@ -166,7 +166,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
       <Animated.View style={[styles.reveal, revealStyle]} pointerEvents="none">
         <Animated.View style={[styles.revealInner, { width: posterWidth }, revealIconStyle]}>
           <Ionicons name="eye-outline" size={30} color={t.c.accent} />
-          <Text variant="caption" tone="teal" style={{ fontWeight: '700', textAlign: 'center' }}>
+          <Text variant="caption" tone="teal" style={{ fontFamily: font('700'), textAlign: 'center' }}>
             Mark as{'\n'}watched
           </Text>
         </Animated.View>
@@ -190,7 +190,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
 
             {resume && next ? (
               <View style={styles.resumeRow} accessibilityLabel={`${episodeCode(next.season, next.episode)}, ${positionLabel(resume.seconds)}`}>
-                <Text variant="caption" tone="teal" style={{ fontWeight: '700' }} numberOfLines={1}>
+                <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }} numberOfLines={1}>
                   {episodeCode(next.season, next.episode)} · {positionLabel(resume.seconds)}
                 </Text>
                 <ProgressBar value={positionShare(resume.seconds, resume.duration)} height={3} tone="teal" style={{ flex: 1 }} />
@@ -217,7 +217,7 @@ function UpNextCardBase({ entry, onWatch }: Props) {
                   accessibilityLabel="Episode info"
                   style={styles.infoButton}
                 >
-                  <Text variant="caption" style={{ fontWeight: '700' }}>
+                  <Text variant="caption" style={{ fontFamily: font('700') }}>
                     {compact ? 'Info' : 'Episode info'}
                   </Text>
                 </PressableScale>
@@ -290,7 +290,7 @@ const useStyles = makeStyles((t) =>
     backgroundColor: t.c.page,
   },
   info: { flex: 1, justifyContent: 'space-between', paddingVertical: 2 },
-  title: { fontSize: 19, lineHeight: 24 },
+  title: { ...t.text.cardTitle },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, marginTop: t.space.md },
   count: { minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, marginTop: t.space.md },
@@ -305,11 +305,14 @@ const useStyles = makeStyles((t) =>
 );
 
 // Reanimated's StyleSheet: only the styles that carry CSS transitions.
+// Swipe release: settles in 400 ms with a little give (the card's own feel).
+const springBack = { duration: 400, dampingRatio: 0.8 }; // raw-ok
+
 const motion = css.create({
   check: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.bar,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
