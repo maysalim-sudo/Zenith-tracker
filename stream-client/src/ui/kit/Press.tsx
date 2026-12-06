@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { DISABLED, useTheme } from '../theme';
+import { splitPlacement } from './pressLayout';
 
 export interface PressProps extends Omit<PressableProps, 'style' | 'children'> {
   style?: StyleProp<ViewStyle>;
@@ -17,17 +18,22 @@ export interface PressProps extends Omit<PressableProps, 'style' | 'children'> {
  * The family press: no ripple; it scales to 0.96 on a spring and takes the
  * pressed fill. The action fires at once — nothing waits for the animation.
  */
+function split(style: StyleProp<ViewStyle>): [ViewStyle, ViewStyle] {
+  return splitPlacement(StyleSheet.flatten(style)) as [ViewStyle, ViewStyle];
+}
+
 export function Press({ style, hitStyle, pressedFill, scaleTo = 0.96, disabled, onPressIn, onPressOut, children, ...rest }: PressProps) {
   const t = useTheme();
   const scale = useSharedValue(1);
   const fill = pressedFill === undefined ? t.c.fillPressed : pressedFill;
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const to = (v: number) => (t.reduceMotion ? v : withSpring(v, t.motion.springPress));
+  const [outer, inner] = split(style);
   return (
     <Pressable
       {...rest}
       disabled={disabled}
-      style={hitStyle}
+      style={[outer, hitStyle]}
       onPressIn={(e) => {
         scale.value = to(scaleTo);
         onPressIn?.(e);
@@ -38,7 +44,7 @@ export function Press({ style, hitStyle, pressedFill, scaleTo = 0.96, disabled, 
       }}
     >
       {({ pressed }) => (
-        <Animated.View style={[style, pressed && fill ? { backgroundColor: fill } : null, disabled && { opacity: DISABLED }, anim]}>
+        <Animated.View style={[inner, pressed && fill ? { backgroundColor: fill } : null, disabled && { opacity: DISABLED }, anim]}>
           {children}
         </Animated.View>
       )}
