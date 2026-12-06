@@ -29,7 +29,7 @@ export function ThemePicker() {
             hitStyle={{ flex: 1 }}
             style={{ alignItems: 'center', gap: t.space.sm, paddingVertical: t.space.md, borderRadius: t.radius.tile, backgroundColor: selected ? t.c.fillControl : 'transparent' }}
           >
-            <View style={{ padding: 3, borderRadius: 22, borderWidth: 2, borderColor: selected ? THEMES[name].accent : 'transparent' }}>
+            <View style={{ padding: 3, borderRadius: t.radius.tile + 3, borderWidth: 2, borderColor: selected ? THEMES[name].accent : 'transparent' }}>
               <Image source={ICONS[name]} style={{ width: 56, height: 56, borderRadius: t.radius.tile }} />
             </View>
             <Txt variant="meta" tone={selected ? 'primary' : 'secondary'}>

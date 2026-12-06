@@ -100,6 +100,6 @@ const useStyles = makeStyles((t) =>
   buffered: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: 'rgba(255,255,255,0.35)' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: t.c.accent },
   thumb: { position: 'absolute', width: 14, height: 14, borderRadius: 7, marginLeft: -7, backgroundColor: t.c.accent },
-  thumbActive: { width: 20, height: 20, borderRadius: 10, marginLeft: -10 },
+  thumbActive: { width: 20, height: 20, borderRadius: t.radius.pill, marginLeft: -10 },
 })
 );

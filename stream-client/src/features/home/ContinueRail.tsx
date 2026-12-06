@@ -9,6 +9,7 @@ import type { UpNextCardData } from '@/lib/home';
 import { positionLabel, positionShare } from '@/lib/watchLink';
 import { Press, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { chrome } from '@/player/chrome';
 
 const CARD_W = 264;
 const CARD_H = 148;
@@ -69,8 +70,8 @@ function ContinueCard({ card }: { card: UpNextCardData }) {
             {title}
           </Txt>
         </View>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-          <Play size={t.size.icon.sm} color="#000000" fill="#000000" />
+        <View style={{ width: 36, height: 36, borderRadius: t.radius.pill, backgroundColor: chrome.white, alignItems: 'center', justifyContent: 'center' }}>
+          <Play size={t.size.icon.sm} color={chrome.black} fill={chrome.black} />
         </View>
       </View>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: t.radius.card, borderWidth: 1, borderColor: t.c.outline }]} />

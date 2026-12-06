@@ -183,7 +183,7 @@ export default function Profile() {
 
         {show('account') ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.lg, padding: t.space.lg, borderRadius: t.radius.group, backgroundColor: t.c.surface2 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.c.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 56, height: 56, borderRadius: t.radius.pill, backgroundColor: t.c.accent, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="pageTitle" color={t.c.onAccent}>
                 {initial}
               </Txt>

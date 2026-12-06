@@ -1,3 +1,4 @@
+import { Doto_800ExtraBold } from '@expo-google-fonts/doto';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
@@ -30,7 +31,7 @@ function AuthGate() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Doto_800ExtraBold });
   const settingsLoaded = useSettingsLoaded();
   const ready = (fontsLoaded || !!fontError) && settingsLoaded;
   const { c } = useTheme();

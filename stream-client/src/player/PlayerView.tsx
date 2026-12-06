@@ -323,7 +323,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             style={styles.unlock}
             accessibilityLabel="Unlock the screen"
           >
-            <LockOpen color="#000" size={16} />
+            <LockOpen color={chrome.black} size={16} />
             <Text style={styles.unlockText}>Tap to unlock</Text>
           </Pressable>
         </View>
@@ -339,21 +339,21 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
         <View style={styles.preTop} pointerEvents="box-none">
           {onBack && (
             <IconButton onPress={onBack} label="Back">
-              <ChevronLeft color="#fff" size={22} />
+              <ChevronLeft color={chrome.white} size={22} />
             </IconButton>
           )}
           <View style={{ flex: 1 }} />
           {serverControls && (
             <IconButton onPress={() => openPanel('more')} label="Player settings">
-              <SlidersHorizontal color="#fff" size={18} />
+              <SlidersHorizontal color={chrome.white} size={18} />
             </IconButton>
           )}
           <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
-            <Server color="#fff" size={14} />
+            <Server color={chrome.white} size={14} />
             <Text style={styles.serverText}>{provider.name}</Text>
           </Pressable>
           <IconButton onPress={() => onFullscreenChange(!fullscreen)} label="Fullscreen">
-            {fullscreen ? <Minimize color="#fff" size={18} /> : <Maximize color="#fff" size={18} />}
+            {fullscreen ? <Minimize color={chrome.white} size={18} /> : <Maximize color={chrome.white} size={18} />}
           </IconButton>
         </View>
       )}
@@ -363,7 +363,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
           <View style={styles.topRow} pointerEvents="box-none">
             {onBack && (
               <IconButton onPress={onBack} label="Back">
-                <ChevronLeft color="#fff" size={22} />
+                <ChevronLeft color={chrome.white} size={22} />
               </IconButton>
             )}
             <View style={{ flex: 1 }}>
@@ -376,24 +376,24 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
               )}
             </View>
             <Pressable onPress={() => openPanel('server')} style={styles.serverPill}>
-              <Server color="#fff" size={14} />
+              <Server color={chrome.white} size={14} />
               <Text style={styles.serverText}>{provider.name}</Text>
             </Pressable>
           </View>
 
           <View style={styles.middleRow} pointerEvents="box-none">
             <IconButton big onPress={() => send({ action: 'seekBy', delta: -10 })} label="Back 10 seconds">
-              <RotateCcw color="#fff" size={26} />
+              <RotateCcw color={chrome.white} size={26} />
             </IconButton>
             <View>
               <IconButton huge onPress={() => send({ action: 'toggle' })} label={playing ? 'Pause' : 'Play'}>
-                {playing ? <Pause color="#fff" fill="#fff" size={34} /> : <Play color="#fff" fill="#fff" size={34} />}
+                {playing ? <Pause color={chrome.white} fill={chrome.white} size={34} /> : <Play color={chrome.white} fill={chrome.white} size={34} />}
               </IconButton>
               {/* Loading shows under the button, not instead of it. */}
-              {state?.buffering && <ActivityIndicator color="#fff" size="small" style={styles.buffering} />}
+              {state?.buffering && <ActivityIndicator color={chrome.white} size="small" style={styles.buffering} />}
             </View>
             <IconButton big onPress={() => send({ action: 'seekBy', delta: 10 })} label="Forward 10 seconds">
-              <RotateCw color="#fff" size={26} />
+              <RotateCw color={chrome.white} size={26} />
             </IconButton>
           </View>
 
@@ -419,10 +419,10 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
                 </IconButton>
               )}
               <IconButton onPress={() => openPanel('speed')} label="Speed">
-                <Gauge color="#fff" size={20} />
+                <Gauge color={chrome.white} size={20} />
               </IconButton>
               <IconButton onPress={() => openPanel('more')} label="Player settings">
-                <SlidersHorizontal color="#fff" size={20} />
+                <SlidersHorizontal color={chrome.white} size={20} />
               </IconButton>
               <IconButton
                 onPress={() => {
@@ -432,17 +432,17 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
                 }}
                 label="Lock the screen"
               >
-                <Lock color="#fff" size={20} />
+                <Lock color={chrome.white} size={20} />
               </IconButton>
               <View style={{ flex: 1 }} />
               {onNext && (
                 <Pressable onPress={onNext} style={styles.nextButton}>
-                  <SkipForward color="#fff" size={16} fill="#fff" />
+                  <SkipForward color={chrome.white} size={16} fill={chrome.white} />
                   <Text style={styles.nextText}>Next episode</Text>
                 </Pressable>
               )}
               <IconButton onPress={() => onFullscreenChange(!fullscreen)} label="Fullscreen">
-                {fullscreen ? <Minimize color="#fff" size={20} /> : <Maximize color="#fff" size={20} />}
+                {fullscreen ? <Minimize color={chrome.white} size={20} /> : <Maximize color={chrome.white} size={20} />}
               </IconButton>
             </View>
           </View>

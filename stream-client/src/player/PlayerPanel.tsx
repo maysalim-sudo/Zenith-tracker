@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Captions, Check, Gauge, Server, SlidersHorizontal, X } from 'lucide-react-native';
 import { chrome } from './chrome';
+import { Switch as ZSwitch } from '@/ui/kit/Switch';
 import { hexAlpha } from '@/ui/kit/Glass';
 import { makeStyles, useTheme } from '@/ui/theme';
 
@@ -180,14 +181,14 @@ function PanelBody({
               <Text style={styles.rowLabel}>Gestures</Text>
               <Text style={styles.rowDetail}>Double-tap the sides to skip 10 s; in fullscreen, swipe up and down on the left for brightness, on the right for volume.</Text>
             </View>
-            <Switch value={data.gestures} onValueChange={actions.setGestures} trackColor={{ true: t.c.accent, false: chrome.white20 }} thumbColor="#fff" />
+            <ZSwitch label="Gestures" value={data.gestures} onValueChange={actions.setGestures} />
           </View>
           <View style={styles.switchRow}>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.rowLabel}>Server’s own controls</Text>
               <Text style={styles.rowDetail}>Shows the server’s menus instead of Zenith’s — for its qualities or its own subtitles. Its ads can come with them.</Text>
             </View>
-            <Switch value={data.serverControls} onValueChange={actions.setServerControls} trackColor={{ true: t.c.accent, false: chrome.white20 }} thumbColor="#fff" />
+            <ZSwitch label="Server’s own controls" value={data.serverControls} onValueChange={actions.setServerControls} />
           </View>
           </>
         )}
@@ -233,7 +234,7 @@ const useStyles = makeStyles((t) =>
   tabActive: { backgroundColor: t.c.accent, borderColor: t.c.accent },
   tabText: { color: chrome.white90, ...t.text.meta },
   tabTextActive: { color: chrome.black },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.white5, marginLeft: 'auto' },
+  close: { width: 36, height: 36, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.white5, marginLeft: 'auto' },
   hint: { color: chrome.white70, ...t.text.caption, paddingHorizontal: t.space.sm, paddingBottom: t.space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: 52, paddingHorizontal: t.space.md, borderRadius: t.radius.card },
   rowCompact: { minHeight: 46 },

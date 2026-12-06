@@ -21,6 +21,7 @@ import { positionLabel, positionShare } from '@/lib/watchLink';
 import { toast } from '@/store/toast';
 import { Button, Chip, Glass, IconButton, Press, Skeleton, Txt, hexAlpha } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
+import { chrome } from '@/player/chrome';
 
 /** A show or movie: Play / Resume, My List, the episodes with where you stopped, and what's like it. The page takes its colour from the poster. */
 export default function TitleScreen() {
@@ -223,8 +224,8 @@ function Episodes({
                   >
                     <View style={{ width: 128, height: 72, borderRadius: t.radius.art, overflow: 'hidden', backgroundColor: hexAlpha(pal.text, 0.08), alignItems: 'center', justifyContent: 'center' }}>
                       {img ? <Image source={{ uri: img }} style={StyleSheet.absoluteFill} contentFit="cover" transition={t.reduceMotion ? 0 : t.motion.standard} /> : null}
-                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Play size={t.size.icon.sm} color="#FFFFFF" fill="#FFFFFF" />
+                      <View style={{ width: 32, height: 32, borderRadius: t.radius.pill, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Play size={t.size.icon.sm} color={chrome.white} fill={chrome.white} />
                       </View>
                       {at ? (
                         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.25)' }}>
