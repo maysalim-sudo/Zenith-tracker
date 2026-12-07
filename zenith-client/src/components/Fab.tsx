@@ -2,25 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
-import { useContentBottomInset } from '@/ui/TabBar';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { PressableScale } from './PressableScale';
 
 /**
- * The one way to add something, on every tab. It sits just above the floating
- * tab bar.
+ * The one way to add something, on every tab. Tab screens end above the
+ * floating tab bar, so a plain bottom offset keeps it clear of the bar.
  */
 export function Fab() {
   const t = useTheme();
   const styles = useStyles();
-  const bottom = useContentBottomInset();
   return (
     <PressableScale
       onPress={() => router.push('/search')}
       scale={0.92}
       accessibilityRole="button"
       accessibilityLabel="Search and add a show or movie"
-      style={[styles.fab, { bottom: bottom - t.space.sm }]}
+      style={styles.fab}
     >
       <LinearGradient colors={[t.c.accent, t.c.accent]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
         <Ionicons name="add" size={30} color={t.c.onAccent} />
@@ -34,6 +32,7 @@ const useStyles = makeStyles((t) =>
   fab: {
     position: 'absolute',
     right: t.space.lg,
+    bottom: t.space.lg,
     width: 60,
     height: 60,
     borderRadius: t.radius.pill,
