@@ -138,3 +138,22 @@ test('for-you: oversized bodies are refused', async () => {
   const res = await call('POST', '/catalog/for-you', { seeds, exclude: [] });
   assert.equal(res.status, 400);
 });
+
+test('browse asks TMDB discover with the filters and returns slim items', async () => {
+  let seen;
+  stub.get['/discover/tv'] = (params) => {
+    seen = params;
+    return { page: 1, total_pages: 3, results: [{ id: 7, name: 'Crash Landing on You', genre_ids: [18], origin_country: ['KR'] }] };
+  };
+  const res = await call('GET', '/catalog/browse?type=tv&country=KR&genre=18&sort=popular');
+  assert.equal(res.status, 200);
+  assert.equal(seen.with_origin_country, 'KR');
+  assert.equal(res.body.results[0].title, 'Crash Landing on You');
+  assert.equal(res.body.results[0].mediaType, 'tv');
+  assert.equal(res.body.totalPages, 3);
+});
+
+test('browse refuses a bad country or type', async () => {
+  assert.equal((await call('GET', '/catalog/browse?type=tv&country=korea')).status, 400);
+  assert.equal((await call('GET', '/catalog/browse?type=person')).status, 400);
+});

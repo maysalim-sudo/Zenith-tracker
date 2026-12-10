@@ -8,6 +8,7 @@ const tmdb = require('../lib/tmdb');
 const { matchKind } = require('../lib/recommend');
 const { scorePicks, topGenres, topSeeds, keyOf } = require('../lib/forYou');
 const progress = require('../lib/progress');
+const { browseParams } = require('../lib/browse');
 const library = require('../services/library');
 const { upcomingEpisodes } = require('./calendar');
 const { validate } = require('../middleware/validate');
@@ -76,6 +77,25 @@ router.get(
     const list = LISTS[req.valid.params.list];
     const data = await tmdb.get(list.path, { ...list.params, page: req.valid.query.page }, tmdb.TTL.short);
     res.json(page_(data, list.type));
+  }
+);
+
+// Browse: any country, genre, type and order (Korean dramas, anime films, Turkish series…).
+router.get(
+  '/browse',
+  validate({
+    query: z.object({
+      type: z.enum(['tv', 'movie']).default('tv'),
+      country: z.string().regex(/^[A-Z]{2}$/).optional(),
+      genre: z.coerce.number().int().positive().optional(),
+      sort: z.enum(['popular', 'top', 'new']).default('popular'),
+      page,
+    }),
+  }),
+  async (req, res) => {
+    const f = req.valid.query;
+    const data = await tmdb.get(`/discover/${f.type}`, browseParams(f), tmdb.TTL.short);
+    res.json(page_(data, f.type));
   }
 );
 
