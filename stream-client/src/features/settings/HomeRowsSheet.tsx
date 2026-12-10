@@ -1,11 +1,12 @@
-import { GripVertical } from 'lucide-react-native';
+import { GripVertical, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { HOME_ROW_LABELS } from '@/lib/labels';
-import { setSettings, useSettings, type HomeRowId } from '@/store/settings';
-import { Sheet, Switch, Txt } from '@/ui/kit';
+import { rowLabel } from '@/lib/labels';
+import { getSettings, setSettings, unpinRow, useSettings, type HomeRowKey } from '@/store/settings';
+import { showSnack } from '@/store/snack';
+import { IconButton, Sheet, Switch, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
 const ROW_H = 56;
@@ -24,17 +25,24 @@ export function HomeRowsSheet({ visible, onClose }: { visible: boolean; onClose:
     setOrder(next);
     setSettings({ home: { rows: next } });
   };
-  const toggle = (id: HomeRowId, show: boolean) =>
+  const toggle = (id: HomeRowKey, show: boolean) =>
     setSettings({ home: { hidden: show ? home.hidden.filter((h) => h !== id) : [...home.hidden, id] } });
+  // A pinned row goes at once; Undo puts it back where it was.
+  const unpin = (id: HomeRowKey) => {
+    const before = getSettings().home;
+    const name = rowLabel(id, before.pinned);
+    setSettings(unpinRow(getSettings(), id.slice(4)));
+    showSnack({ message: `Removed ${name} from Home`, undo: () => setSettings({ home: before }) });
+  };
   return (
     <Sheet visible={visible} onClose={onClose} title="Home rows">
       <ScrollView contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
         <Txt variant="bodySmall" tone="secondary" style={{ marginBottom: t.space.md }}>
-          Drag to change the order. Rows with nothing in them stay hidden.
+          Drag to change the order. Rows with nothing in them stay hidden. Pin more rows from Browse in Search.
         </Txt>
         <View style={{ height: order.length * ROW_H, backgroundColor: t.c.surface2, borderRadius: t.radius.group }}>
           {order.map((id, i) => (
-            <DragRow key={id} id={id} index={i} count={order.length} shown={!home.hidden.includes(id)} onToggle={toggle} onMove={move} />
+            <DragRow key={id} id={id} label={rowLabel(id, home.pinned)} index={i} count={order.length} shown={!home.hidden.includes(id)} onToggle={toggle} onMove={move} onRemove={id.startsWith('pin:') ? unpin : undefined} />
           ))}
         </View>
       </ScrollView>
@@ -44,17 +52,21 @@ export function HomeRowsSheet({ visible, onClose }: { visible: boolean; onClose:
 
 function DragRow({
   id,
+  label,
+  onRemove,
   index,
   count,
   shown,
   onToggle,
   onMove,
 }: {
-  id: HomeRowId;
+  id: HomeRowKey;
+  label: string;
+  onRemove?: (id: HomeRowKey) => void;
   index: number;
   count: number;
   shown: boolean;
-  onToggle: (id: HomeRowId, show: boolean) => void;
+  onToggle: (id: HomeRowKey, show: boolean) => void;
   onMove: (from: number, to: number) => void;
 }) {
   const t = useTheme();
@@ -89,7 +101,7 @@ function DragRow({
         <View
           accessible
           accessibilityRole="adjustable"
-          accessibilityLabel={`Move ${HOME_ROW_LABELS[id]}`}
+          accessibilityLabel={`Move ${label}`}
           accessibilityActions={[{ name: 'increment', label: 'Move down' }, { name: 'decrement', label: 'Move up' }]}
           onAccessibilityAction={(e) => {
             if (e.nativeEvent.actionName === 'increment' && index < count - 1) onMove(index, index + 1);
@@ -100,10 +112,11 @@ function DragRow({
           <GripVertical size={t.size.icon.md} color={t.c.textTertiary} />
         </View>
       </GestureDetector>
-      <Txt variant="label" style={{ flex: 1 }} tone={shown ? 'primary' : 'secondary'}>
-        {HOME_ROW_LABELS[id]}
+      <Txt variant="label" style={{ flex: 1 }} tone={shown ? 'primary' : 'secondary'} numberOfLines={1}>
+        {label}
       </Txt>
-      <Switch value={shown} onValueChange={(v) => onToggle(id, v)} label={`Show ${HOME_ROW_LABELS[id]}`} />
+      {onRemove ? <IconButton icon={X} label={`Remove ${label} from Home`} onPress={() => onRemove(id)} /> : null}
+      <Switch value={shown} onValueChange={(v) => onToggle(id, v)} label={`Show ${label}`} />
     </Animated.View>
   );
 }

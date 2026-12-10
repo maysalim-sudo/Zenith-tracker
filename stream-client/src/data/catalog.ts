@@ -1,6 +1,7 @@
 // Copied from zenith-client/src/data/catalog.ts — keep the two in step when the API changes.
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { browsePath, type BrowseFilter } from '@/lib/browse';
 import { buildSeeds } from '@/lib/seeds';
 import type { CatalogPage, ForYouPage, LibraryItem, MovieDetails, SeasonDetails, TvDetails } from '@/lib/types';
 
@@ -24,6 +25,19 @@ export function useCatalogList(list: ListName) {
     staleTime: LONG,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => api<CatalogPage>(`/catalog/lists/${list}?page=${pageParam}`, { auth: false, signal }),
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+  });
+}
+
+/** Browse: any country, genre, type and order, endless like the lists. */
+export function useBrowse(filter: BrowseFilter, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: ['browse', filter.type, filter.country, filter.genre, filter.sort],
+    staleTime: LONG,
+    enabled,
+    initialPageParam: 1,
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam, signal }) => api<CatalogPage>(browsePath(filter, pageParam), { auth: false, signal }),
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
   });
 }

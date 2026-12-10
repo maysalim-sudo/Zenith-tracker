@@ -2,7 +2,9 @@ import { SearchX, WifiOff } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type ListName, useCatalogList, useForYou, useSearch } from '@/data/catalog';
+import { type ListName, useBrowse, useCatalogList, useForYou, useSearch } from '@/data/catalog';
+import { BrowsePanel } from '@/features/browse/BrowsePanel';
+import { DEFAULT_FILTER, PRESETS, type BrowseFilter } from '@/lib/browse';
 import { useLibrary } from '@/data/library';
 import { PosterCard, PosterCardSkeleton } from '@/features/home/PosterCard';
 import { useGrid } from '@/features/home/useGrid';
@@ -12,14 +14,15 @@ import { Chip, EmptyState, SearchField, Txt } from '@/ui/kit';
 import { useContentBottomInset } from '@/ui/TabBar';
 import { useTheme } from '@/ui/theme';
 
-type ChipKey = 'best' | 'trending' | 'tv' | 'movie';
+type ChipKey = 'best' | 'browse' | 'trending' | 'tv' | 'movie';
 const CHIPS: { key: ChipKey; label: string }[] = [
   { key: 'best', label: 'Best match' },
+  { key: 'browse', label: 'Browse' },
   { key: 'trending', label: 'Trending' },
   { key: 'tv', label: 'Series' },
   { key: 'movie', label: 'Movies' },
 ];
-const LIST_FOR: Record<Exclude<ChipKey, 'best'>, ListName> = { trending: 'trending', tv: 'trending-tv', movie: 'trending-movies' };
+const LIST_FOR: Record<Exclude<ChipKey, 'best' | 'browse'>, ListName> = { trending: 'trending', tv: 'trending-tv', movie: 'trending-movies' };
 
 function useDebounced<T>(value: T, ms: number) {
   const [v, setV] = useState(value);
@@ -44,9 +47,13 @@ export default function Search() {
   const search = useSearch(debounced, chip === 'tv' || chip === 'movie' ? chip : 'multi');
   const picks = useForYou(library);
   const noPicks = picks.data?.pages[0]?.empty === true || picks.isError;
-  const list = useCatalogList(chip === 'best' ? 'trending' : LIST_FOR[chip]);
+  const list = useCatalogList(chip === 'best' || chip === 'browse' ? 'trending' : LIST_FOR[chip]);
+  // Browse opens on K-dramas the first time: one tap from a quick pick to anything else.
+  const [filter, setFilter] = useState<BrowseFilter>(PRESETS[0]?.filter ?? DEFAULT_FILTER);
+  const browsing = !searching && chip === 'browse';
+  const browse = useBrowse(filter, browsing);
   const showingPicks = !searching && chip === 'best' && !noPicks;
-  const active = searching ? search : showingPicks ? picks : list;
+  const active = searching ? search : showingPicks ? picks : browsing ? browse : list;
 
   const results = useMemo(() => {
     const seen = new Set<string>();
@@ -68,11 +75,12 @@ export default function Search() {
         </Txt>
         <SearchField value={query} onChangeText={setQuery} placeholder="Shows, anime, movies…" accessibilityLabel="Search shows, anime and movies" />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: grid.gutter, paddingVertical: t.space.md }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: grid.gutter, paddingVertical: t.space.md }}>
         {CHIPS.map((c) => (
           <Chip key={c.key} label={c.label} selected={chip === c.key} onPress={() => setChip(c.key)} />
         ))}
       </ScrollView>
+      {browsing ? <BrowsePanel filter={filter} onChange={setFilter} gutter={grid.gutter} /> : null}
       {chip === 'best' && noPicks && !searching ? (
         <Txt variant="bodySmall" tone="secondary" style={{ marginHorizontal: grid.gutter, marginBottom: t.space.sm }}>
           Add a few shows to My List to get picks for you. Trending for now.
@@ -99,7 +107,13 @@ export default function Search() {
           onEndReachedThreshold={1.5}
           onEndReached={() => active.hasNextPage && !active.isFetchingNextPage && active.fetchNextPage()}
           ListFooterComponent={active.isFetchingNextPage ? <ActivityIndicator color={t.c.accent} style={{ margin: t.space.lg }} /> : undefined}
-          ListEmptyComponent={searching ? <EmptyState icon={SearchX} title="No matches" message={`Nothing for “${debounced.trim()}”. Try another spelling, or the original title.`} /> : undefined}
+          ListEmptyComponent={
+            searching ? (
+              <EmptyState icon={SearchX} title="No matches" message={`Nothing for “${debounced.trim()}”. Try another spelling, or the original title.`} />
+            ) : browsing ? (
+              <EmptyState icon={SearchX} title="Nothing here yet" message="No titles match all of these. Try another genre, or Anywhere." />
+            ) : undefined
+          }
           renderItem={({ item }) => (
             <PosterCard item={item} width={grid.card} caption={showingPicks && 'reason' in item ? `Because of ${(item as Pick).reason.name}` : undefined} />
           )}

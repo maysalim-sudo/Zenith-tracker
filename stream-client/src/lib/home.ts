@@ -1,3 +1,4 @@
+import type { HomeRowKey } from '../store/settingsModel.ts';
 import type { MediaType, PlaybackPosition, Pick, UpNextEntry } from './types';
 
 // The home screen's lists, worked out from the library, saved positions and
@@ -80,7 +81,7 @@ export function groupByReason(picks: Pick[], rows = 3): { reason: Pick['reason']
     .map(({ reason, items }) => ({ reason, items }));
 }
 
-export type HomeRow = 'continue' | 'picks' | 'trending' | 'airing' | 'popularTv' | 'popularMovies' | 'anime' | 'myList';
+export type HomeRow = HomeRowKey;
 
 /**
  * What Home shows, from the user's Home settings and what has data: rows in

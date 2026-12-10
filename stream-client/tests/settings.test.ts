@@ -43,3 +43,42 @@ test('patching is deep and keeps the rest', () => {
   assert.equal(s.player.gestures, true);
   assert.equal(s.theme, 'zenith');
 });
+
+import { pinFilter, unpinRow, MAX_PINNED } from '../src/store/settingsModel.ts';
+const kd = { type: 'tv' as const, country: 'KR', genre: 18, sort: 'popular' as const };
+
+test('pinning a filter adds a row at the top of Home', () => {
+  const p = pinFilter(DEFAULT_SETTINGS, kd, 'a1')!;
+  const s = patchSettings(DEFAULT_SETTINGS, p);
+  assert.equal(s.home.rows[0], 'pin:a1');
+  assert.deepEqual(s.home.pinned, [{ id: 'a1', filter: kd }]);
+  assert.equal(pinFilter(s, kd, 'a2'), null, 'the same filter twice is refused');
+});
+
+test('pinned rows survive a save and reload, and bad ones are dropped', () => {
+  const s = patchSettings(DEFAULT_SETTINGS, pinFilter(DEFAULT_SETTINGS, kd, 'a1')!);
+  const back = mergeSettings(JSON.stringify({ ...s, home: { ...s.home, pinned: [...s.home.pinned, { id: 'BAD ID', filter: kd }, { id: 'x', filter: { type: 'nope' } }], rows: [...s.home.rows, 'pin:ghost'] } }));
+  assert.deepEqual(back.home.pinned, [{ id: 'a1', filter: kd }]);
+  assert.equal(back.home.rows[0], 'pin:a1');
+  assert.ok(!back.home.rows.includes('pin:ghost' as never));
+});
+
+test('a pinned row missing from the saved order is added back', () => {
+  const back = mergeSettings({ home: { rows: ['anime'], pinned: [{ id: 'a1', filter: kd }] } });
+  assert.ok(back.home.rows.includes('pin:a1'));
+});
+
+test('no more than the limit of pinned rows', () => {
+  let s = DEFAULT_SETTINGS;
+  for (let i = 0; i < MAX_PINNED; i++) s = patchSettings(s, pinFilter(s, { ...kd, genre: null, country: `A${String.fromCharCode(65 + i)}` }, `p${i}`)!);
+  assert.equal(pinFilter(s, kd, 'one-more'), null);
+});
+
+test('unpinning removes the row everywhere', () => {
+  const s = patchSettings(DEFAULT_SETTINGS, pinFilter(DEFAULT_SETTINGS, kd, 'a1')!);
+  const hidden = patchSettings(s, { home: { hidden: [...s.home.hidden, 'pin:a1'] } });
+  const out = patchSettings(hidden, unpinRow(hidden, 'a1'));
+  assert.deepEqual(out.home.pinned, []);
+  assert.ok(!out.home.rows.includes('pin:a1'));
+  assert.ok(!out.home.hidden.includes('pin:a1'));
+});

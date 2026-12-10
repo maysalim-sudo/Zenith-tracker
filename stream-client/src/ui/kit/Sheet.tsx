@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { Txt } from './Text';
+import { UndoBar } from './UndoBar';
 
 /**
  * A bottom sheet on surface-1 with 28 top corners. It opens on a critically
@@ -71,6 +72,8 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
         </GestureDetector>
         {children}
       </Animated.View>
+      {/* A sheet sits in its own layer, above the app's Undo bar: it shows the bar itself. */}
+      <UndoBar />
     </Modal>
   );
 }

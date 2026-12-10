@@ -1,4 +1,5 @@
-import type { HomeRowId } from '@/store/settingsModel';
+import { browseLabel } from '@/lib/browse';
+import type { HomeRowId, HomeRowKey, PinnedRow } from '@/store/settingsModel';
 
 export const HOME_ROW_LABELS: Record<HomeRowId, string> = {
   continue: 'Continue watching',
@@ -10,6 +11,13 @@ export const HOME_ROW_LABELS: Record<HomeRowId, string> = {
   anime: 'Anime',
   myList: 'My List',
 };
+
+/** Any Home row's name: built-in rows by label, pinned rows by their filter. */
+export function rowLabel(id: HomeRowKey, pinned: PinnedRow[]): string {
+  if (!id.startsWith('pin:')) return HOME_ROW_LABELS[id as HomeRowId];
+  const pin = pinned.find((p) => `pin:${p.id}` === id);
+  return pin ? browseLabel(pin.filter) : 'Pinned row';
+}
 
 export const SUBTITLE_LANGUAGES: { code: string | null; label: string }[] = [
   { code: null, label: 'Off' },

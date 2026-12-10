@@ -2,7 +2,8 @@ import { House } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { type ListName, useCatalogList, useForYou } from '@/data/catalog';
+import { type ListName, useBrowse, useCatalogList, useForYou } from '@/data/catalog';
+import type { BrowseFilter } from '@/lib/browse';
 import { useLibrary, useLibraryActions, useUpNext } from '@/data/library';
 import { useRecentPositions } from '@/data/positions';
 import { ContinueRail } from '@/features/home/ContinueRail';
@@ -10,7 +11,7 @@ import { ContinueHero, HeroSkeleton, PickHero } from '@/features/home/Hero';
 import { Rail } from '@/features/home/Rail';
 import { itemKey } from '@/lib/format';
 import { bannerPick, groupByReason, mergeUpNext, planHome, type HomeRow } from '@/lib/home';
-import { HOME_ROW_LABELS } from '@/lib/labels';
+import { HOME_ROW_LABELS, rowLabel } from '@/lib/labels';
 import type { CatalogItem } from '@/lib/types';
 import { useSettings } from '@/store/settings';
 import { toast } from '@/store/toast';
@@ -87,8 +88,12 @@ export default function Home() {
         );
       case 'myList':
         return <Rail key={id} title={HOME_ROW_LABELS.myList} items={myList} />;
-      default:
-        return <EndlessRail key={id} title={HOME_ROW_LABELS[id]} list={LISTS[id]!} />;
+      default: {
+        const pin = id.startsWith('pin:') ? home.pinned.find((p) => `pin:${p.id}` === id) : undefined;
+        if (pin) return <BrowseRail key={id} title={rowLabel(id, home.pinned)} filter={pin.filter} />;
+        const list = LISTS[id];
+        return list ? <EndlessRail key={id} title={rowLabel(id, home.pinned)} list={list} /> : null;
+      }
     }
   };
 
@@ -121,6 +126,14 @@ export default function Home() {
       )}
     </ScrollView>
   );
+}
+
+function BrowseRail({ title, filter }: { title: string; filter: BrowseFilter }) {
+  const q = useBrowse(filter);
+  const items = flat(q.data?.pages);
+  // A pinned filter with nothing in it stays hidden, like the other rows.
+  if (!q.isPending && items.length === 0) return null;
+  return <Rail title={title} items={items} loading={q.isPending} onEnd={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()} />;
 }
 
 function flat<T extends { results: CatalogItem[] }>(pages: T[] | undefined): CatalogItem[] {

@@ -1,9 +1,19 @@
 import type { ThemeName } from '../ui/theme/themes';
+import { readFilter, sameFilter, type BrowseFilter } from '../lib/browse.ts';
 
 // Every app setting, its defaults, and how saved values are read back.
 // Pure (no storage), so tests run it; settings.ts keeps it on the phone.
 
 export type HomeRowId = 'continue' | 'picks' | 'trending' | 'airing' | 'popularTv' | 'popularMovies' | 'anime' | 'myList';
+/** A Browse filter pinned to Home: its row is `pin:<id>`. */
+export interface PinnedRow {
+  id: string;
+  filter: BrowseFilter;
+}
+export type HomeRowKey = HomeRowId | `pin:${string}`;
+export const MAX_PINNED = 12;
+export const pinKey = (id: string): HomeRowKey => `pin:${id}`;
+
 export type GlassStyle = 'glass' | 'frost' | 'solid';
 export type ReduceMotion = 'system' | 'on' | 'off';
 export type HeroMode = 'continue' | 'pick' | 'hidden';
@@ -15,7 +25,7 @@ export interface Settings {
   glass: GlassStyle;
   posterColour: boolean;
   reduceMotion: ReduceMotion;
-  home: { rows: HomeRowId[]; hidden: HomeRowId[]; hero: HeroMode };
+  home: { rows: HomeRowKey[]; hidden: HomeRowKey[]; hero: HeroMode; pinned: PinnedRow[] };
   player: { gestures: boolean; autoplayNext: boolean; subtitleLanguage: string | null; resume: ResumeMode };
   listSort: ListSort;
 }
@@ -33,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   glass: 'glass',
   posterColour: true,
   reduceMotion: 'system',
-  home: { rows: [...HOME_ROWS], hidden: ['myList'], hero: 'pick' },
+  home: { rows: [...HOME_ROWS], hidden: ['myList'], hero: 'pick', pinned: [] },
   player: { gestures: true, autoplayNext: true, subtitleLanguage: null, resume: 'continue' },
   listSort: 'recent',
 };
@@ -42,10 +52,25 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const oneOf = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
 
-function rowList(v: unknown, fill: boolean): HomeRowId[] {
-  const known = Array.isArray(v) ? v.filter((id): id is HomeRowId => HOME_ROWS.includes(id as HomeRowId)) : [];
+function rowList(v: unknown, fill: boolean, pins: string[]): HomeRowKey[] {
+  const ok = (id: unknown): id is HomeRowKey => HOME_ROWS.includes(id as HomeRowId) || (typeof id === 'string' && pins.includes(id));
+  const known = Array.isArray(v) ? v.filter(ok) : [];
   const unique = [...new Set(known)];
-  return fill ? [...unique, ...HOME_ROWS.filter((id) => !unique.includes(id))] : unique;
+  if (!fill) return unique;
+  // Built-in rows a saved list lacks go at the end; pinned rows it lacks too.
+  return [...unique, ...HOME_ROWS.filter((id) => !unique.includes(id)), ...(pins as HomeRowKey[]).filter((id) => !unique.includes(id))];
+}
+
+function pinnedList(v: unknown): PinnedRow[] {
+  if (!Array.isArray(v)) return [];
+  const out: PinnedRow[] = [];
+  for (const p of v) {
+    if (out.length >= MAX_PINNED || typeof p !== 'object' || p === null) continue;
+    const { id, filter } = p as Record<string, unknown>;
+    const f = readFilter(filter);
+    if (typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id) && f && !out.some((o) => o.id === id)) out.push({ id, filter: f });
+  }
+  return out;
 }
 
 /** Saved settings (JSON text or an object, maybe from an older version) → complete settings. */
@@ -63,15 +88,18 @@ export function mergeSettings(saved: unknown): Settings {
   const home = isObj(raw.home) ? raw.home : {};
   const player = isObj(raw.player) ? raw.player : {};
   const lang = player.subtitleLanguage;
+  const pinned = pinnedList(home.pinned);
+  const pins = pinned.map((p) => pinKey(p.id));
   return {
     theme: oneOf(raw.theme, THEMES, d.theme),
     glass: oneOf(raw.glass, ['glass', 'frost', 'solid'] as const, d.glass),
     posterColour: bool(raw.posterColour, d.posterColour),
     reduceMotion: oneOf(raw.reduceMotion, ['system', 'on', 'off'] as const, d.reduceMotion),
     home: {
-      rows: home.rows === undefined ? [...d.home.rows] : rowList(home.rows, true),
-      hidden: home.hidden === undefined ? [...d.home.hidden] : rowList(home.hidden, false),
+      rows: home.rows === undefined ? [...d.home.rows, ...pins] : rowList(home.rows, true, pins),
+      hidden: home.hidden === undefined ? [...d.home.hidden] : rowList(home.hidden, false, pins),
       hero: oneOf(home.hero, ['continue', 'pick', 'hidden'] as const, d.home.hero),
+      pinned,
     },
     player: {
       gestures: bool(player.gestures, d.player.gestures),
@@ -91,3 +119,25 @@ export function patchSettings(current: Settings, patch: SettingsPatch): Settings
     player: { ...current.player, ...patch.player },
   };
 }
+
+/** Pin a Browse filter to Home: a new row at the top of the list, shown. Null when it's already pinned or the list is full. */
+export function pinFilter(current: Settings, filter: BrowseFilter, id: string): SettingsPatch | null {
+  const { home } = current;
+  if (home.pinned.length >= MAX_PINNED || home.pinned.some((p) => sameFilter(p.filter, filter))) return null;
+  const key = pinKey(id);
+  return { home: { pinned: [...home.pinned, { id, filter }], rows: [key, ...home.rows] } };
+}
+
+/** Take a pinned row off Home completely. */
+export function unpinRow(current: Settings, id: string): SettingsPatch {
+  const key = pinKey(id);
+  const { home } = current;
+  return {
+    home: {
+      pinned: home.pinned.filter((p) => p.id !== id),
+      rows: home.rows.filter((r) => r !== key),
+      hidden: home.hidden.filter((r) => r !== key),
+    },
+  };
+}
+
