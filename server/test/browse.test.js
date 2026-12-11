@@ -39,3 +39,15 @@ test('newest stops at today and skips empty placeholders, per type', () => {
   assert.equal(movie.sort_by, 'primary_release_date.desc');
   assert.equal(movie['primary_release_date.lte'], '2026-12-10');
 });
+
+test('a tag asks for its TMDB keyword with lower vote floors', () => {
+  const p = browseParams({ type: 'tv', country: 'JP', tag: 'ecchi', sort: 'popular', page: 1 }, today);
+  assert.equal(p.with_keywords, '195669');
+  assert.equal(p['vote_count.gte'], 3);
+  assert.equal(browseParams({ type: 'tv', tag: 'ecchi', sort: 'top', page: 1 }, today)['vote_count.gte'], 10);
+});
+
+test('adult titles only when asked', () => {
+  assert.equal(browseParams({ type: 'tv', sort: 'popular', page: 1 }, today).include_adult, false);
+  assert.equal(browseParams({ type: 'tv', tag: 'hentai', adult: true, sort: 'popular', page: 1 }, today).include_adult, true);
+});
