@@ -15,7 +15,7 @@ import { Text } from '@/components/Text';
 import { useCalendar } from '@/data/library';
 import { daysUntil, episodeCode, parseDay } from '@/lib/format';
 import type { CalendarEpisode } from '@/lib/types';
-import { colors, radius, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 const RAIL = 72;
 
@@ -33,6 +33,8 @@ function label(ep: CalendarEpisode) {
 
 /** Everything airing soon, on a countdown rail — nearest first. */
 export default function UpcomingScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const { data, isLoading, isError, error, refetch, isRefetching } = useCalendar();
   const episodes = data?.episodes ?? [];
   // Narrow phones: a smaller poster leaves the episode label room to breathe.
@@ -42,15 +44,15 @@ export default function UpcomingScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 120 }}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.teal} colors={[colors.teal]} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={t.c.accent} colors={[t.c.accent]} />}
       >
         <View style={styles.frame}>
           <ScreenHeader title="Upcoming" subtitle="Don't miss out on these upcoming releases" />
           {isLoading ? (
-            <View style={{ paddingHorizontal: space.lg, gap: space.lg }}>
+            <View style={{ paddingHorizontal: t.space.lg, gap: t.space.lg }}>
               <SlowHint active />
               {Array.from({ length: 4 }, (_, i) => (
-                <View key={i} style={{ flexDirection: 'row', gap: space.lg }}>
+                <View key={i} style={{ flexDirection: 'row', gap: t.space.lg }}>
                   <Skeleton style={{ width: RAIL, height: 120, borderRadius: RAIL / 2 }} />
                   <Skeleton style={{ width: 80, height: 120 }} />
                   <Skeleton style={{ flex: 1, height: 60 }} />
@@ -68,7 +70,7 @@ export default function UpcomingScreen() {
             <View style={styles.timeline}>
               {/* One continuous rail behind every row; each day's countdown sits on it. */}
               <LinearGradient
-                colors={[colors.teal, colors.tealStrong, '#17524C']}
+                colors={[t.c.accent, t.c.accent, t.c.accentDeep]}
                 style={styles.rail}
                 pointerEvents="none"
               />
@@ -93,19 +95,19 @@ export default function UpcomingScreen() {
                         </>
                       )}
                     </View>
-                    <Poster path={ep.posterPath} title={ep.showName} width={posterWidth} size="w185" rounded={radius.md} />
+                    <Poster path={ep.posterPath} title={ep.showName} width={posterWidth} size="w185" rounded={t.radius.card} />
                     <View style={styles.info}>
-                      <Text variant="heading" numberOfLines={1} style={{ fontSize: 18 }}>
+                      <Text variant="heading" numberOfLines={1}>
                         {ep.showName}
                       </Text>
                       <View style={styles.line}>
-                        <Ionicons name="tv-outline" size={18} color={ep.isPremiere ? colors.teal : colors.textMuted} />
+                        <Ionicons name="tv-outline" size={18} color={ep.isPremiere ? t.c.accent : t.c.textSecondary} />
                         <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }} tone={ep.isPremiere ? 'teal' : 'default'}>
                           {label(ep)}
                         </Text>
                       </View>
                       <View style={styles.line}>
-                        <Ionicons name="alarm-outline" size={18} color={colors.textMuted} />
+                        <Ionicons name="alarm-outline" size={18} color={t.c.textSecondary} />
                         <Text tone="muted" numberOfLines={1} style={{ flex: 1 }}>
                           {parseDay(ep.airDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </Text>
@@ -125,12 +127,13 @@ export default function UpcomingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   frame: { width: '100%', maxWidth: 720, alignSelf: 'center' },
-  timeline: { paddingHorizontal: space.lg },
-  rail: { position: 'absolute', left: space.lg, top: 0, bottom: 0, width: RAIL, borderRadius: RAIL / 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md },
+  timeline: { paddingHorizontal: t.space.lg },
+  rail: { position: 'absolute', left: t.space.lg, top: 0, bottom: 0, width: RAIL, borderRadius: RAIL / 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingVertical: t.space.md },
   railSlot: { width: RAIL, alignItems: 'center', gap: 2 },
   dot: {
     width: 14,
@@ -142,9 +145,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   dotSmall: { width: 8, height: 8, borderRadius: 4, borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.5)' },
-  countValue: { color: colors.onTeal, fontSize: 20, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
-  countUnit: { color: colors.onTeal, fontSize: 13, lineHeight: 16, fontWeight: '600' },
-  info: { flex: 1, gap: space.sm },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  ad: { marginHorizontal: space.lg, marginTop: space.xl },
-});
+  countValue: { color: t.c.onAccent, ...t.text.cardTitle, textAlign: 'center' },
+  countUnit: { color: t.c.onAccent, ...t.text.meta },
+  info: { flex: 1, gap: t.space.sm },
+  line: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  ad: { marginHorizontal: t.space.lg, marginTop: t.space.xxl },
+})
+);

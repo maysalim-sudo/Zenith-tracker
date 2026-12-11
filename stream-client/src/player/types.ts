@@ -23,6 +23,10 @@ export interface PlayerState {
   tracks: Track[];
   /** The showing subtitle track, or -1 for none. */
   track: number;
+  /** Qualities the server's player can switch between, best first ("1080p"); empty when it can't. */
+  qualities: string[];
+  /** The one picked, or "auto" when the server's player chooses. */
+  quality: string;
 }
 
 export type PlayerCommand =
@@ -33,6 +37,7 @@ export type PlayerCommand =
   | { action: 'setVolume'; volume: number }
   | { action: 'setMuted'; muted: boolean }
   | { action: 'setTrack'; index: number }
+  | { action: 'setQuality'; quality: string }
   | { action: 'clean'; on: boolean };
 
 export interface PlayableMedia {

@@ -2,7 +2,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { UpNextCard } from '@/features/player/UpNextCard';
 import { useMovie, useTv } from '@/data/catalog';
 import { useEntry } from '@/data/library';
 import { useCheckOff, useSavePosition } from '@/data/playback';
@@ -12,7 +12,11 @@ import { episodeCode } from '@/lib/format';
 import type { MediaType } from '@/lib/types';
 import PlayerView from '@/player/PlayerView';
 import type { PlayerState } from '@/player/types';
-import { colors } from '@/theme';
+import { nextCountdown } from '@/player/autoplay';
+import { chrome } from '@/player/chrome';
+import { useSettings } from '@/store/settings';
+import { Dialog } from '@/ui/kit';
+import { useTheme } from '@/ui/theme';
 
 const SAVE_EVERY_MS = 10_000;
 
@@ -29,6 +33,8 @@ export default function PlayScreen() {
   const season = type === 'tv' ? Math.max(1, Number(p.season) || 1) : undefined;
   const episode = type === 'tv' ? Math.max(1, Number(p.episode) || 1) : undefined;
 
+  const t = useTheme();
+  const { player: prefs } = useSettings();
   const tv = useTv(type === 'tv' ? id : 0);
   const movie = useMovie(type === 'movie' ? id : 0);
   const details = type === 'tv' ? tv.data : movie.data;
@@ -110,15 +116,36 @@ export default function PlayScreen() {
     }
   };
 
+  // At the end: with "Play next episode" on, a countdown you can cancel; otherwise only the Next button.
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  useEffect(() => setEndedAt(null), [id, season, episode]);
+  useEffect(() => {
+    if (endedAt === null) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [endedAt]);
+  const secondsLeft = endedAt === null ? null : nextCountdown(endedAt, now || endedAt);
+  useEffect(() => {
+    if (secondsLeft === 0) goNext();
+  }, [secondsLeft]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const goNext = () => {
+    setEndedAt(null);
     if (!next) return;
     save();
     router.setParams({ season: String(next.season), episode: String(next.episode), autoplay: '1' });
   };
 
-  const resumeAt = positionFor(positions.data, type, id, season, episode)?.seconds;
+  const saved = positionFor(positions.data, type, id, season, episode)?.seconds;
+  // With Resume set to "Ask me", a saved spot past the first half-minute gets a question first.
+  const [resumeChoice, setResumeChoice] = useState<{ key: string; from: number } | null>(null);
+  const mediaKey = `${type}-${id}-${season}-${episode}`;
+  const asksResume = prefs.resume === 'ask' && !!saved && saved > 30 && resumeChoice?.key !== mediaKey;
+  const resumeAt = resumeChoice?.key === mediaKey ? resumeChoice.from : saved;
   // Wait for the saved position so playback starts in the right place.
-  const ready = !!details && !positions.isLoading;
+  const ready = !!details && !positions.isLoading && !asksResume;
 
   return (
     <View style={styles.root}>
@@ -142,13 +169,29 @@ export default function PlayScreen() {
           onFullscreenChange={(on) => !on && router.back()}
           onBack={() => router.back()}
           onState={onState}
-          onEnded={() => next && goNext()}
+          onEnded={() => next && (prefs.autoplayNext ? setEndedAt(Date.now()) : undefined)}
           onNext={next ? goNext : undefined}
         />
       ) : (
-        <ActivityIndicator color={colors.teal} style={{ flex: 1 }} />
+        <ActivityIndicator color={t.c.accent} style={{ flex: 1 }} />
       )}
-      <ConfirmDialog
+      {secondsLeft !== null && secondsLeft > 0 && next ? (
+        <UpNextCard
+          code={episodeCode(next.season, next.episode)}
+          seconds={secondsLeft}
+          onPlay={goNext}
+          onCancel={() => setEndedAt(null)}
+        />
+      ) : null}
+      <Dialog
+        visible={asksResume}
+        title={`Continue from ${formatClock(saved ?? 0)}?`}
+        body={details ? `${details.title}${type === 'tv' ? ` · ${episodeCode(season!, episode!)}` : ''}` : undefined}
+        yes="Continue"
+        no="Start over"
+        onAnswer={(yes) => setResumeChoice({ key: mediaKey, from: yes ? (saved ?? 0) : 0 })}
+      />
+      <Dialog
         visible={!!asking}
         title={asking ? `Mark everything up to ${episodeCode(asking.upTo.season, asking.upTo.episode)} as watched?` : ''}
         body="You skipped ahead. Zenith will check off every episode before this one too."
@@ -160,6 +203,14 @@ export default function PlayScreen() {
   );
 }
 
+function formatClock(seconds: number) {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
+  root: { flex: 1, backgroundColor: chrome.black },
 });

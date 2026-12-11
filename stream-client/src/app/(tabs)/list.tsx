@@ -1,14 +1,21 @@
+import { Library } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PosterTile } from '@/components/PosterRail';
-import { STATUSES } from '@/components/StatusPicker';
-import { useLibrary } from '@/data/library';
+import { STATUSES, StatusPicker } from '@/components/StatusPicker';
+import { useLibrary, useLibraryActions } from '@/data/library';
+import { PosterCard, PosterCardSkeleton } from '@/features/home/PosterCard';
+import { useGrid } from '@/features/home/useGrid';
+import { useRemoveWithUndo } from '@/features/list/useRemoveWithUndo';
 import { itemKey, STATUS_LABEL } from '@/lib/format';
+import { sortList } from '@/lib/listSort';
 import type { CatalogItem, LibraryItem, Status } from '@/lib/types';
-import { colors, radius, space, type } from '@/theme';
-
-const COLUMNS = 3;
+import { usePendingRemovals } from '@/store/pendingRemoval';
+import { useSettings } from '@/store/settings';
+import { Chip, EmptyState, Txt } from '@/ui/kit';
+import { useContentBottomInset } from '@/ui/TabBar';
+import { useTheme } from '@/ui/theme';
 
 const asCatalog = (i: LibraryItem): CatalogItem => ({
   tmdbId: i.tmdbId,
@@ -22,59 +29,78 @@ const asCatalog = (i: LibraryItem): CatalogItem => ({
   isAnime: i.isAnime,
 });
 
-/** Your Zenith library, by status: the same six as Zenith Tracker. */
+/** Your Zenith library by status (the same six as Zenith Tracker). Long-press a poster to change or remove it. */
 export default function MyList() {
+  const t = useTheme();
+  const bottom = useContentBottomInset();
+  const grid = useGrid();
+  const { listSort } = useSettings();
   const { data, isLoading } = useLibrary();
+  const { update } = useLibraryActions();
+  const removeWithUndo = useRemoveWithUndo();
+  const pending = usePendingRemovals();
   const [status, setStatus] = useState<Status>('watching');
-  const { width } = useWindowDimensions();
-  const tile = Math.floor((width - space.lg * 2 - space.sm * (COLUMNS - 1)) / COLUMNS);
+  const [editing, setEditing] = useState<LibraryItem | null>(null);
+
+  const visible = useMemo(() => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId))), [data, pending]);
   const counts = useMemo(() => {
     const c: Partial<Record<Status, number>> = {};
-    for (const i of data ?? []) c[i.status] = (c[i.status] ?? 0) + 1;
+    for (const i of visible) c[i.status] = (c[i.status] ?? 0) + 1;
     return c;
-  }, [data]);
-  const items = useMemo(() => (data ?? []).filter((i) => i.status === status), [data, status]);
+  }, [visible]);
+  const items = useMemo(() => sortList(visible.filter((i) => i.status === status), listSort), [visible, status, listSort]);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <Text style={styles.heading}>My list</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.chips}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.c.page }} edges={['top']}>
+      <Txt variant="largeTitle" accessibilityRole="header" style={{ marginHorizontal: grid.gutter, marginTop: t.space.sm }}>
+        My List
+      </Txt>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: grid.gutter, paddingVertical: t.space.md }}>
         {STATUSES.map((s) => (
-          <Pressable key={s} onPress={() => setStatus(s)} style={[styles.chip, s === status && styles.chipOn]} accessibilityRole="button">
-            <Text style={[styles.chipText, s === status && { color: colors.onTeal }]}>
-              {STATUS_LABEL[s]}
-              {counts[s] ? ` ${counts[s]}` : ''}
-            </Text>
-          </Pressable>
+          <Chip key={s} selected={s === status} onPress={() => setStatus(s)} label={counts[s] ? `${STATUS_LABEL[s]} ${counts[s]}` : STATUS_LABEL[s]} />
         ))}
       </ScrollView>
       {isLoading ? (
-        <ActivityIndicator color={colors.teal} style={{ marginTop: space.xl }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap, paddingHorizontal: grid.gutter }}>
+          {Array.from({ length: grid.columns * 2 }, (_, i) => (
+            <PosterCardSkeleton key={i} width={grid.card} />
+          ))}
+        </View>
       ) : (
         <FlatList
+          key={grid.columns}
           data={items}
-          numColumns={COLUMNS}
+          numColumns={grid.columns}
           keyExtractor={(i) => itemKey(i.mediaType, i.tmdbId)}
-          columnWrapperStyle={{ gap: space.sm }}
-          contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, paddingBottom: space.xxl * 2 }}
-          ListEmptyComponent={<Text style={styles.empty}>Nothing here yet.</Text>}
-          renderItem={({ item }) => (
-            <View style={{ width: tile }}>
-              <PosterTile item={asCatalog(item)} width={tile} />
-            </View>
-          )}
+          columnWrapperStyle={{ gap: grid.gap }}
+          contentContainerStyle={{ paddingHorizontal: grid.gutter, gap: t.space.xl, paddingBottom: bottom }}
+          ListEmptyComponent={
+            <EmptyState
+              icon={Library}
+              title={`Nothing in ${STATUS_LABEL[status]}`}
+              message={status === 'watching' ? 'Shows you start show up here, and in Zenith Tracker too.' : 'Long-press a poster in another group to move it here.'}
+              action={status === 'watching' ? { label: 'Find something', onPress: () => router.navigate('/search') } : undefined}
+            />
+          }
+          renderItem={({ item }) => <PosterCard item={asCatalog(item)} width={grid.card} onLongPress={() => setEditing(item)} />}
         />
       )}
+      {editing ? (
+        <StatusPicker
+          visible
+          title={editing.showName}
+          current={editing.status}
+          onClose={() => setEditing(null)}
+          onPick={(s) => {
+            update.mutate({ item: editing, patch: { status: s } });
+            setEditing(null);
+          }}
+          onRemove={() => {
+            removeWithUndo(editing);
+            setEditing(null);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  heading: { color: colors.text, ...type.title, marginHorizontal: space.lg, marginTop: space.md },
-  chips: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
-  chip: { height: 34, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.teal },
-  chipText: { color: colors.text, ...type.caption, fontWeight: '800' },
-  empty: { color: colors.textMuted, ...type.body, textAlign: 'center', marginTop: space.xxl },
-});

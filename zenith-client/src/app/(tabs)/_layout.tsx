@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Platform, StyleSheet } from 'react-native';
-import { colors } from '@/theme';
+import { TabBar, useContentBottomInset } from '@/ui/TabBar';
+import { useTheme } from '@/ui/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -15,22 +15,17 @@ const TABS: { name: string; title: string; icon: IconName; iconActive: IconName 
 ];
 
 export default function TabsLayout() {
+  const { c, space } = useTheme();
+  // Tab screens end just above the floating bar, so nothing hides under it.
+  const bottom = useContentBottomInset() - space.lg;
   return (
     <Tabs
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,
         // Tabs are peers: switching is instant, never a slide.
         animation: 'none',
-        tabBarActiveTintColor: colors.teal,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          ...(Platform.OS === 'web' ? { height: 60, paddingBottom: 6 } : {}),
-        },
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: c.page, paddingBottom: bottom },
       }}
     >
       {TABS.map((t) => (
@@ -39,7 +34,7 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: t.title,
-            tabBarIcon: ({ focused, color }) => <Ionicons name={focused ? t.iconActive : t.icon} size={24} color={color} />,
+            tabBarIcon: ({ focused, color, size }) => <Ionicons name={focused ? t.iconActive : t.icon} size={size} color={color} />,
           }}
         />
       ))}

@@ -1,3 +1,5 @@
+import { Doto_800ExtraBold } from '@expo-google-fonts/doto';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -11,14 +13,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { startAds } from '@/ads/consent';
 import { KeyboardProvider } from '@/components/Keyboard';
 import { OfflineBanner } from '@/components/OfflineBanner';
-import { ToastHost } from '@/components/ToastHost';
 import { useMe } from '@/data/account';
 import { CACHE_MAX_AGE, queryClient } from '@/data/library';
 import '@/lib/network'; // connects React Query to the device's online/offline state
 import { useSession } from '@/store/session';
-import { colors } from '@/theme';
+import { useSettingsLoaded } from '@/store/settings';
+import { UndoBar } from '@/ui/kit';
+import { useTheme } from '@/ui/theme';
+import { startIconSync } from '@/ui/theme/iconSync';
 
 SplashScreen.preventAutoHideAsync();
+startIconSync();
 
 // The last data each screen loaded is saved on the device, so a bad or missing
 // connection still opens straight into your shows instead of a spinner.
@@ -34,13 +39,14 @@ const persistOptions = {
   },
 };
 
-const SHEET = {
-  presentation: 'formSheet',
-  sheetAllowedDetents: 'fitToContents',
-  sheetGrabberVisible: true,
-  sheetCornerRadius: 22,
-  contentStyle: { backgroundColor: colors.surface },
-} as const;
+const sheet = (surface: string) =>
+  ({
+    presentation: 'formSheet',
+    sheetAllowedDetents: 'fitToContents',
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 28,
+    contentStyle: { backgroundColor: surface },
+  }) as const;
 
 function SessionRefresher() {
   useMe(); // keeps the stored user (settings, Trakt link) fresh on launch
@@ -49,20 +55,25 @@ function SessionRefresher() {
 
 export default function RootLayout() {
   const hydrated = useSession((s) => s.hydrated);
+  const settingsLoaded = useSettingsLoaded();
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Doto_800ExtraBold });
   const reduced = useReducedMotion();
+  const { c } = useTheme();
+  const ready = hydrated && settingsLoaded && (fontsLoaded || !!fontError);
+  const SHEET = sheet(c.surface1);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ready) return;
     SplashScreen.hideAsync();
     startAds(); // consent → tracking prompt → SDK; never blocks the UI
-  }, [hydrated]);
+  }, [ready]);
 
-  // Render nothing until the stored session is read, so we never flash the
-  // guest UI for a signed-in user.
-  if (!hydrated) return null;
+  // Render nothing until the stored session, the saved theme and Inter are
+  // ready, so we never flash the guest UI, the wrong colours or the wrong font.
+  if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.page }}>
       <SafeAreaProvider>
         <KeyboardProvider>
           <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
@@ -71,7 +82,7 @@ export default function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
+                contentStyle: { backgroundColor: c.page },
                 animation: reduced ? 'fade' : 'default',
               }}
             >
@@ -89,7 +100,7 @@ export default function RootLayout() {
               <Stack.Screen name="trakt" options={SHEET} />
             </Stack>
             {/* Sits above the tab bar and the + button. */}
-            <ToastHost bottomOffset={132} />
+            <UndoBar bottomOffset={132} />
             <OfflineBanner />
           </PersistQueryClientProvider>
         </KeyboardProvider>

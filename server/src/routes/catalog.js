@@ -8,6 +8,7 @@ const tmdb = require('../lib/tmdb');
 const { matchKind } = require('../lib/recommend');
 const { scorePicks, topGenres, topSeeds, keyOf } = require('../lib/forYou');
 const progress = require('../lib/progress');
+const { browseParams } = require('../lib/browse');
 const library = require('../services/library');
 const { upcomingEpisodes } = require('./calendar');
 const { validate } = require('../middleware/validate');
@@ -26,6 +27,8 @@ router.use(
 
 const id = z.coerce.number().int().positive();
 const page = z.coerce.number().int().min(1).max(500).default(1);
+// Adult titles only when the app asks with adult=1 (its switch is off by default).
+const adult = z.enum(['0', '1']).default('0').transform((v) => v === '1');
 
 // Keep payloads small: the app only needs these fields for grids and rows.
 function slim(item, fallbackType) {
@@ -79,18 +82,40 @@ router.get(
   }
 );
 
+// Browse: any country, genre, type and order (Korean dramas, anime films, Turkish series…).
+router.get(
+  '/browse',
+  validate({
+    query: z.object({
+      type: z.enum(['tv', 'movie']).default('tv'),
+      country: z.string().regex(/^[A-Z]{2}$/).optional(),
+      genre: z.coerce.number().int().positive().optional(),
+      tag: z.enum(['ecchi', 'hentai']).optional(),
+      adult,
+      sort: z.enum(['popular', 'top', 'new']).default('popular'),
+      page,
+    }),
+  }),
+  async (req, res) => {
+    const f = req.valid.query;
+    const data = await tmdb.get(`/discover/${f.type}`, browseParams(f), tmdb.TTL.short);
+    res.json(page_(data, f.type));
+  }
+);
+
 router.get(
   '/search',
   validate({
     query: z.object({
       q: z.string().trim().min(1).max(100),
       type: z.enum(['multi', 'tv', 'movie']).default('multi'),
+      adult,
       page,
     }),
   }),
   async (req, res) => {
-    const { q, type, page: p } = req.valid.query;
-    const data = await tmdb.get(`/search/${type}`, { query: q, page: p, include_adult: false }, tmdb.TTL.short);
+    const { q, type, adult: withAdult, page: p } = req.valid.query;
+    const data = await tmdb.get(`/search/${type}`, { query: q, page: p, include_adult: withAdult }, tmdb.TTL.short);
     res.json(page_(data, type === 'multi' ? undefined : type));
   }
 );

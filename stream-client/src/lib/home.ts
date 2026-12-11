@@ -1,3 +1,4 @@
+import type { HomeRowKey } from '../store/settingsModel.ts';
 import type { MediaType, PlaybackPosition, Pick, UpNextEntry } from './types';
 
 // The home screen's lists, worked out from the library, saved positions and
@@ -78,4 +79,27 @@ export function groupByReason(picks: Pick[], rows = 3): { reason: Pick['reason']
     .sort((a, b) => b.items.length - a.items.length || a.first - b.first)
     .slice(0, rows)
     .map(({ reason, items }) => ({ reason, items }));
+}
+
+export type HomeRow = HomeRowKey;
+
+/**
+ * What Home shows, from the user's Home settings and what has data: rows in
+ * their chosen order minus hidden and empty ones; the big poster falls back
+ * from "continue" to a pick, then to none.
+ */
+export function planHome(input: {
+  rows: HomeRow[];
+  hidden: HomeRow[];
+  hero: 'continue' | 'pick' | 'hidden';
+  hasContinue: boolean;
+  hasPick: boolean;
+  hasList: boolean;
+}): { hero: 'continue' | 'pick' | null; rows: HomeRow[] } {
+  const empty = (r: HomeRow) => (r === 'continue' && !input.hasContinue) || (r === 'myList' && !input.hasList);
+  const rows = input.rows.filter((r) => !input.hidden.includes(r) && !empty(r));
+  let hero: 'continue' | 'pick' | null = null;
+  if (input.hero === 'continue') hero = input.hasContinue ? 'continue' : input.hasPick ? 'pick' : null;
+  else if (input.hero === 'pick') hero = input.hasPick ? 'pick' : null;
+  return { hero, rows };
 }

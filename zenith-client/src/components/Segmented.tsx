@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, ease, radius } from '@/theme';
+import { ease, font, makeStyles, useTheme } from '@/ui/theme';
 import { Text } from './Text';
 
 interface Props<T extends string> {
@@ -17,6 +17,8 @@ interface Props<T extends string> {
  * because the pill travels across the screen rather than entering it.
  */
 export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
+  const t = useTheme();
+  const styles = useStyles();
   const [layouts, setLayouts] = useState<Partial<Record<T, LayoutRectangle>>>({});
   const x = useSharedValue(0);
   const w = useSharedValue(0);
@@ -27,8 +29,8 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
     if (!l) return;
     // First placement snaps; later changes travel.
     const animate = w.get() > 0 && !reduced;
-    x.set(animate ? withTiming(l.x, { duration: 250, easing: ease.inOut }) : l.x);
-    w.set(animate ? withTiming(l.width, { duration: 250, easing: ease.inOut }) : l.width);
+    x.set(animate ? withTiming(l.x, { duration: t.motion.standard, easing: ease.inOut }) : l.x);
+    w.set(animate ? withTiming(l.width, { duration: t.motion.standard, easing: ease.inOut }) : l.width);
   }, [value, layouts, reduced, x, w]);
 
   const pill = useAnimatedStyle(() => ({ width: w.get(), transform: [{ translateX: x.get() }] }));
@@ -54,7 +56,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
               onChange(o.value);
             }}
           >
-            <Text variant="caption" style={[styles.label, { color: active ? colors.text : colors.textMuted }]}>
+            <Text variant="caption" style={[styles.label, { color: active ? t.c.text : t.c.textSecondary }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -64,23 +66,25 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   track: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.c.surface2,
+    borderRadius: t.radius.card,
     padding: 3,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
   },
   pill: {
     position: 'absolute',
     top: 3,
     bottom: 3,
     left: 0,
-    borderRadius: radius.sm + 1,
-    backgroundColor: colors.surfaceRaised,
+    borderRadius: t.radius.art + 1,
+    backgroundColor: t.c.surface3,
   },
   segment: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  label: { fontWeight: '700' },
-});
+  label: { fontFamily: font('700') },
+})
+);

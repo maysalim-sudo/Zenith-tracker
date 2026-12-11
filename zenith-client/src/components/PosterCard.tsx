@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import type { CatalogItem, MediaType } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { Poster } from './Poster';
 import { PressableScale } from './PressableScale';
 import { ProgressBar } from './ProgressBar';
@@ -26,6 +26,8 @@ interface Props {
 }
 
 function PosterCardBase({ tmdbId, mediaType, title, posterPath, width, caption, progress, inLibrary }: Props) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <PressableScale
       onPress={() => openTitle(mediaType, tmdbId)}
@@ -37,7 +39,7 @@ function PosterCardBase({ tmdbId, mediaType, title, posterPath, width, caption, 
         <Poster path={posterPath} title={title} width={width} />
         {inLibrary && (
           <View style={styles.owned}>
-            <Ionicons name="checkmark" size={12} color={colors.onTeal} />
+            <Ionicons name="checkmark" size={12} color={t.c.onAccent} />
           </View>
         )}
       </View>
@@ -65,6 +67,8 @@ interface RailProps {
 
 /** Horizontal row of posters with a heading. */
 export function Rail({ title, items, loading, owned }: RailProps) {
+  const t = useTheme();
+  const styles = useStyles();
   if (!loading && (!items || items.length === 0)) return null;
   return (
     <View style={styles.rail}>
@@ -91,20 +95,22 @@ export function Rail({ title, items, loading, owned }: RailProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { marginTop: 6, color: colors.text, fontWeight: '600' },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  title: { marginTop: 6, color: t.c.text, fontFamily: font('600') },
   owned: {
     position: 'absolute',
     top: 6,
     right: 6,
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.teal,
+    borderRadius: t.radius.control,
+    backgroundColor: t.c.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rail: { marginBottom: space.xl },
-  railTitle: { paddingHorizontal: space.lg, marginBottom: space.md },
-  railRow: { paddingHorizontal: space.lg, gap: space.md },
-});
+  rail: { marginBottom: t.space.xxl },
+  railTitle: { paddingHorizontal: t.space.lg, marginBottom: t.space.md },
+  railRow: { paddingHorizontal: t.space.lg, gap: t.space.md },
+})
+);

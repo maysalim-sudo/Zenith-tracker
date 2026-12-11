@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { css, FadeIn } from 'react-native-reanimated';
 import { useIsOffline, useSlow } from '@/lib/network';
-import { colors, ease, radius, space } from '@/theme';
+import { ease, makeStyles, radius, useTheme } from '@/ui/theme';
 import { Button } from './Button';
 import { Text } from './Text';
 import { ZenithLoader } from './ZenithLoader';
@@ -19,10 +19,12 @@ interface EmptyProps {
 }
 
 export function EmptyState({ icon, title, body, action, style }: EmptyProps) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={[styles.empty, style]}>
       <View style={styles.iconWell}>
-        <Ionicons name={icon} size={28} color={colors.teal} />
+        <Ionicons name={icon} size={28} color={t.c.accent} />
       </View>
       <Text variant="heading" style={styles.center}>
         {title}
@@ -32,12 +34,14 @@ export function EmptyState({ icon, title, body, action, style }: EmptyProps) {
           {body}
         </Text>
       )}
-      {action && <Button label={action.label} onPress={action.onPress} style={{ marginTop: space.sm, minWidth: 180 }} />}
+      {action && <Button label={action.label} onPress={action.onPress} style={{ marginTop: t.space.sm, minWidth: 180 }} />}
     </View>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useTheme();
+  const styles = useStyles();
   const offline = useIsOffline();
   // Offline is its own, calmer message: nothing is broken, and it fixes itself.
   if (offline) {
@@ -66,6 +70,8 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
  * instead of leaving a silent spinner.
  */
 export function SlowHint({ active, style }: { active: boolean; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const styles = useStyles();
   const slow = useSlow(active);
   const offline = useIsOffline();
   if (!slow) return null;
@@ -81,6 +87,8 @@ export function SlowHint({ active, style }: { active: boolean; style?: StyleProp
 
 /** Centred loader for screens and sheets with no layout to sketch yet. */
 export function Loading({ style }: { style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const styles = useStyles();
   const slow = useSlow(true);
   return (
     <View style={[styles.loading, style]}>
@@ -101,37 +109,40 @@ export function Loading({ style }: { style?: StyleProp<ViewStyle> }) {
  * app is working without drawing the eye like a shimmer sweep does.
  */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <Animated.View style={[motion.skeleton, style]} />;
+  const t = useTheme();
+  const styles = useStyles();
+  return <Animated.View style={[motion.skeleton, { backgroundColor: t.c.surface3 }, style]} />;
 }
 
-const styles = StyleSheet.create({
-  empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl * 1.5, paddingHorizontal: space.xl },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  empty: { alignItems: 'center', gap: t.space.sm, paddingVertical: t.space.xxxl * 1.5, paddingHorizontal: t.space.xxl },
   iconWell: {
     width: 64,
     height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.tealSoft,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.sm,
+    marginBottom: t.space.sm,
   },
   center: { textAlign: 'center' },
   hint: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: t.space.md,
+    padding: t.space.md,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.surface2,
   },
-  loading: { alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingVertical: space.xxl * 1.5 },
-});
+  loading: { alignItems: 'center', justifyContent: 'center', gap: t.space.lg, paddingVertical: t.space.xxxl * 1.5 },
+})
+);
 
 // Reanimated's StyleSheet: understands CSS keyframe animations.
 const motion = css.create({
   skeleton: {
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     animationName: css.keyframes({ from: { opacity: 1 }, to: { opacity: 0.45 } }),
     animationDuration: 900,
     animationIterationCount: 'infinite',

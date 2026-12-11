@@ -13,7 +13,10 @@ import { Fab } from '@/components/Fab';
 import { useLibrary } from '@/data/library';
 import { STATUS_LABEL } from '@/lib/format';
 import type { LibraryItem, Status } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { setSettings, useSettings } from '@/store/settings';
+import { makeStyles, space, useTheme } from '@/ui/theme';
+import { usePendingRemovals } from '@/store/pendingRemoval';
+import { itemKey } from '@/lib/format';
 
 type Kind = 'all' | 'tv' | 'anime' | 'movie';
 type Sort = 'recent' | 'title';
@@ -22,23 +25,29 @@ const STATUS_ORDER: Status[] = ['watching', 'waiting', 'plan_to_watch', 'complet
 const GAP = space.md;
 
 export default function LibraryScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const { data, isLoading, isError, error, refetch, isRefetching } = useLibrary();
   const { width } = useWindowDimensions();
   const [status, setStatus] = useState<Status | 'all'>('all');
   const [kind, setKind] = useState<Kind>('all');
-  const [sort, setSort] = useState<Sort>('recent');
+  // The order is a setting: it stays the same next time, and Settings can change it too.
+  const sort: Sort = useSettings().librarySort;
+  const setSort = (next: (s: Sort) => Sort) => setSettings({ librarySort: next(sort) });
   const [query, setQuery] = useState('');
 
-  const contentWidth = Math.min(width, 960) - space.lg * 2;
+  const contentWidth = Math.min(width, 960) - t.space.lg * 2;
   const columns = Math.max(3, Math.floor((contentWidth + GAP) / (120 + GAP)));
   const cardWidth = Math.floor((contentWidth - GAP * (columns - 1)) / columns);
 
+  const pending = usePendingRemovals();
   const byKind = useMemo(
     () =>
       (data ?? []).filter((i) =>
-        kind === 'all' ? true : kind === 'movie' ? i.mediaType === 'movie' : kind === 'anime' ? i.isAnime : i.mediaType === 'tv' && !i.isAnime
+        !pending.has(itemKey(i.mediaType, i.tmdbId)) &&
+        (kind === 'all' ? true : kind === 'movie' ? i.mediaType === 'movie' : kind === 'anime' ? i.isAnime : i.mediaType === 'tv' && !i.isAnime)
       ),
-    [data, kind]
+    [data, kind, pending]
   );
 
   const counts = useMemo(() => {
@@ -98,7 +107,7 @@ export default function LibraryScreen() {
           }
         />
         {isLoading ? (
-          <View style={[styles.grid, { paddingHorizontal: space.lg }]}>
+          <View style={[styles.grid, { paddingHorizontal: t.space.lg }]}>
             <SlowHint active style={{ width: '100%' }} />
             {Array.from({ length: columns * 3 }, (_, i) => (
               <Skeleton key={i} style={{ width: cardWidth, height: cardWidth * 1.5 }} />
@@ -115,9 +124,9 @@ export default function LibraryScreen() {
             ListHeaderComponent={header}
             contentContainerStyle={styles.list}
             columnWrapperStyle={{ gap: GAP }}
-            ItemSeparatorComponent={() => <View style={{ height: space.lg }} />}
+            ItemSeparatorComponent={() => <View style={{ height: t.space.lg }} />}
             keyboardDismissMode="on-drag"
-            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.teal} colors={[colors.teal]} />}
+            refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={t.c.accent} colors={[t.c.accent]} />}
             renderItem={({ item }) => (
               <PosterCard
                 tmdbId={item.tmdbId}
@@ -133,7 +142,7 @@ export default function LibraryScreen() {
                 }
               />
             )}
-            ListFooterComponent={items.length > 0 ? <AdSlot style={{ marginTop: space.xl }} /> : null}
+            ListFooterComponent={items.length > 0 ? <AdSlot style={{ marginTop: t.space.xxl }} /> : null}
             ListEmptyComponent={
               data?.length ? (
                 <EmptyState icon="funnel-outline" title="No matches" body="Try another filter or search." />
@@ -154,12 +163,14 @@ export default function LibraryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 960, alignSelf: 'center' },
-  controls: { gap: space.md, marginBottom: space.lg },
-  chipScroll: { marginHorizontal: -space.lg },
-  chips: { gap: space.sm, paddingHorizontal: space.lg },
-  list: { paddingHorizontal: space.lg, paddingBottom: 120 },
+  controls: { gap: t.space.md, marginBottom: t.space.lg },
+  chipScroll: { marginHorizontal: -t.space.lg },
+  chips: { gap: t.space.sm, paddingHorizontal: t.space.lg },
+  list: { paddingHorizontal: t.space.lg, paddingBottom: 120 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-});
+})
+);

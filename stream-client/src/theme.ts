@@ -1,3 +1,5 @@
+// Legacy tokens, kept only for player/GestureLayer.tsx, which is parked until the
+// gestures round. Everything else takes its look from src/ui/theme.
 /**
  * Zenith Streaming's look: near-black, Zenith teal as the accent, white Play
  * buttons, bold condensed titles. Posters and backdrops lead.

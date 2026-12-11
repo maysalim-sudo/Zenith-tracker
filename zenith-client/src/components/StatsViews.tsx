@@ -4,12 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { STATUS_LABEL } from '@/lib/format';
 import type { Stats, StatsRange, Status } from '@/lib/types';
-import { colors, radius, space } from '@/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
 
 /** Small headline number — a stat tile, not a chart. */
 export function StatTile({ value, label }: { value: string; label: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text variant="title">{value}</Text>
@@ -36,9 +38,11 @@ function breakdown(minutes: number) {
 
 /** The hero number: minutes watched in the selected range, then in human terms. */
 export function HeroTime({ minutes, range }: { minutes: number; range: StatsRange }) {
+  const t = useTheme();
+  const styles = useStyles();
   const parts = breakdown(minutes);
   return (
-    <LinearGradient colors={[colors.tealDeep, colors.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+    <LinearGradient colors={[t.c.accentDeep, t.c.surface2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <Text variant="micro" tone="muted">
         {RANGE_LABEL[range]}
       </Text>
@@ -50,15 +54,15 @@ export function HeroTime({ minutes, range }: { minutes: number; range: StatsRang
           min
         </Text>
       </View>
-      <Text tone="muted" style={{ fontSize: 16, lineHeight: 23 }}>
+      <Text tone="muted" style={t.text.body}>
         {minutes === 0 ? (
           'Nothing watched yet in this period.'
         ) : (
           <>
             in front of the screen. That's{' '}
             {parts.map(([n, unit], i) => (
-              <Text key={unit} tone="muted" style={{ fontSize: 16 }}>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+              <Text key={unit} tone="muted" style={t.text.body}>
+                <Text style={{ ...t.text.rowTitle, color: t.c.text }}>
                   {n} {unit}
                 </Text>
                 {i < parts.length - 2 ? ', ' : i === parts.length - 2 ? ' and ' : ''}
@@ -87,6 +91,8 @@ function hoursLabel(minutes: number) {
  * a number on every point); tap any month to read it.
  */
 export function MonthlyChart({ monthly }: { monthly: Stats['monthly'] }) {
+  const t = useTheme();
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -116,21 +122,21 @@ export function MonthlyChart({ monthly }: { monthly: Stats['monthly'] }) {
           <Svg width={width} height={CHART_H}>
             <Defs>
               <SvgGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.teal} stopOpacity={0.35} />
-                <Stop offset="1" stopColor={colors.teal} stopOpacity={0} />
+                <Stop offset="0" stopColor={t.c.accent} stopOpacity={0.35} />
+                <Stop offset="1" stopColor={t.c.accent} stopOpacity={0} />
               </SvgGradient>
             </Defs>
-            <Line x1={0} x2={width} y1={CHART_H - PAD_BOTTOM} y2={CHART_H - PAD_BOTTOM} stroke={colors.border} strokeWidth={1} />
+            <Line x1={0} x2={width} y1={CHART_H - PAD_BOTTOM} y2={CHART_H - PAD_BOTTOM} stroke={t.c.outline} strokeWidth={1} />
             <Path d={area} fill="url(#area)" />
-            <Path d={line} stroke={colors.teal} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <Path d={line} stroke={t.c.accent} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
             {months.map((m, i) => (
               <Circle
                 key={m.key}
                 cx={x(i)}
                 cy={y(m.minutes)}
                 r={selected === i ? 6 : 4}
-                fill={colors.teal}
-                stroke={colors.background}
+                fill={t.c.accent}
+                stroke={t.c.page}
                 strokeWidth={2}
               />
             ))}
@@ -141,7 +147,7 @@ export function MonthlyChart({ monthly }: { monthly: Stats['monthly'] }) {
               <Text
                 key={m.key}
                 variant="caption"
-                style={[styles.pointLabel, { left: x(i) - 30, top: y(m.minutes) - 24, color: selected === i ? colors.teal : colors.text }]}
+                style={[styles.pointLabel, { left: x(i) - 30, top: y(m.minutes) - 24, color: selected === i ? t.c.accent : t.c.text }]}
               >
                 {hoursLabel(m.minutes)}
               </Text>
@@ -166,7 +172,7 @@ export function MonthlyChart({ monthly }: { monthly: Stats['monthly'] }) {
       <View style={styles.axis}>
         {months.map((m, i) => (
           <View key={m.key} style={{ flex: 1, alignItems: 'center' }}>
-            <Text variant="caption" tone={selected === i ? 'teal' : 'faint'} style={{ fontSize: 11 }}>
+            <Text variant="micro" tone={selected === i ? 'teal' : 'faint'}>
               {m.date.toLocaleDateString(undefined, { month: 'narrow' })}
             </Text>
           </View>
@@ -184,11 +190,13 @@ const ORDER: Status[] = ['watching', 'waiting', 'plan_to_watch', 'completed', 'p
  * none and read exactly.
  */
 export function StatusBreakdown({ statuses }: { statuses: Stats['statuses'] }) {
+  const t = useTheme();
+  const styles = useStyles();
   const rows = ORDER.filter((s) => statuses[s]);
   const max = Math.max(1, ...rows.map((s) => statuses[s] ?? 0));
   if (rows.length === 0) return null;
   return (
-    <View style={{ gap: space.md }}>
+    <View style={{ gap: t.space.md }}>
       {rows.map((s) => (
         <View key={s} style={styles.statusRow} accessible accessibilityLabel={`${STATUS_LABEL[s]}: ${statuses[s]}`}>
           <Text variant="caption" tone="muted" style={styles.statusLabel}>
@@ -204,29 +212,31 @@ export function StatusBreakdown({ statuses }: { statuses: Stats['statuses'] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   tile: {
     flexGrow: 1,
     flexBasis: '30%',
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    padding: t.space.md,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
     gap: 2,
   },
   hero: {
-    padding: space.xl,
-    borderRadius: radius.xl,
+    padding: t.space.xxl,
+    borderRadius: t.radius.bar,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(128,203,196,0.25)',
-    gap: space.sm,
+    gap: t.space.sm,
   },
-  heroNumber: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  heroValue: { fontSize: 64, lineHeight: 72, fontWeight: '800', letterSpacing: -2, color: colors.text, flexShrink: 1 },
-  pointLabel: { position: 'absolute', width: 60, textAlign: 'center', fontWeight: '700' },
+  heroNumber: { flexDirection: 'row', alignItems: 'baseline', gap: t.space.sm },
+  heroValue: { fontSize: 64, lineHeight: 72, fontFamily: font('700'), letterSpacing: -2, color: t.c.text, flexShrink: 1 }, /* raw-ok: the one huge number on Profile */
+  pointLabel: { position: 'absolute', width: 60, textAlign: 'center', fontFamily: font('700') },
   axis: { flexDirection: 'row', marginTop: 6 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
   statusLabel: { width: 96 },
   statusValue: { width: 32, textAlign: 'right', fontVariant: ['tabular-nums'] },
-});
+})
+);

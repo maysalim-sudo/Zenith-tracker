@@ -19,7 +19,7 @@ import { useStats } from '@/data/library';
 import { formatMinutes } from '@/lib/format';
 import type { StatsRange, StatsType } from '@/lib/types';
 import { useSession } from '@/store/session';
-import { colors, radius, space } from '@/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 const TYPES: { value: StatsType; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -33,6 +33,8 @@ const RANGES: { value: StatsRange; label: string }[] = [
 ];
 
 export default function ProfileScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const user = useSession((s) => s.user);
   const [type, setType] = useState<StatsType>('all');
   const [range, setRange] = useState<StatsRange>('year');
@@ -61,7 +63,7 @@ export default function ProfileScreen() {
               </View>
             )}
 
-            <Text variant="display" style={{ marginTop: space.lg }}>
+            <Text variant="display" style={{ marginTop: t.space.lg }}>
               Stats
             </Text>
             <Text tone="muted">Your watching, in numbers</Text>
@@ -85,14 +87,14 @@ export default function ProfileScreen() {
             {stats.isError ? (
               <ErrorState message={(stats.error as Error).message} onRetry={() => stats.refetch()} />
             ) : !s ? (
-              <View style={{ gap: space.lg }}>
+              <View style={{ gap: t.space.lg }}>
                 <SlowHint active />
                 <Skeleton style={{ height: 170 }} />
-                <Skeleton style={{ height: 180, borderRadius: radius.xl }} />
+                <Skeleton style={{ height: 180, borderRadius: t.radius.bar }} />
               </View>
             ) : (
               <>
-                <Text variant="caption" tone="muted" style={{ marginBottom: space.sm }}>
+                <Text variant="caption" tone="muted" style={{ marginBottom: t.space.sm }}>
                   Hours watched per month
                 </Text>
                 <MonthlyChart monthly={s.monthly} />
@@ -104,7 +106,7 @@ export default function ProfileScreen() {
                 </View>
 
                 <HeroTime minutes={s.period.minutes} range={range} />
-                <AdSlot style={{ marginTop: space.lg, marginBottom: 0 }} />
+                <AdSlot style={{ marginTop: t.space.lg, marginBottom: 0 }} />
 
                 <View style={styles.tiles}>
                   {type !== 'movie' && <StatTile value={s.period.episodes.toLocaleString()} label="Episodes" />}
@@ -127,7 +129,7 @@ export default function ProfileScreen() {
                     <View style={styles.genres}>
                       {s.genres.map((g) => (
                         <View key={g.name} style={styles.genre}>
-                          <Text variant="caption" style={{ fontWeight: '600' }}>
+                          <Text variant="caption" style={{ fontFamily: font('600') }}>
                             {g.name}
                           </Text>
                           <Text variant="caption" tone="faint">
@@ -142,7 +144,7 @@ export default function ProfileScreen() {
                 {s.topShows.some((t) => t.minutes > 0) && (
                   <>
                     <SectionHeader title="Most watched" />
-                    <View style={{ gap: space.sm }}>
+                    <View style={{ gap: t.space.sm }}>
                       {s.topShows
                         .filter((t) => t.minutes > 0)
                         .map((t, i) => (
@@ -172,40 +174,42 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   frame: { width: '100%', maxWidth: 720, alignSelf: 'center' },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md },
-  body: { paddingHorizontal: space.lg },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingTop: t.space.md },
+  body: { paddingHorizontal: t.space.lg },
   guest: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    marginTop: space.md,
-    padding: space.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.tealSoft,
+    gap: t.space.md,
+    marginTop: t.space.md,
+    padding: t.space.md,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.accentSoft,
   },
-  typeTabs: { flexDirection: 'row', gap: space.xl, marginTop: space.xl, marginBottom: space.xl },
-  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xl, marginBottom: space.lg },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
+  typeTabs: { flexDirection: 'row', gap: t.space.xxl, marginTop: t.space.xxl, marginBottom: t.space.xxl },
+  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, marginTop: t.space.xxl, marginBottom: t.space.lg },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, marginTop: t.space.md },
   card: {
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: t.space.lg,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: t.c.outline,
   },
-  genres: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  genres: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   genre: {
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: space.md,
+    paddingHorizontal: t.space.md,
     paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.c.surface2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    borderColor: t.c.fillSelected,
   },
-  topRow2: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
-});
+  topRow2: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingVertical: 4 },
+})
+);

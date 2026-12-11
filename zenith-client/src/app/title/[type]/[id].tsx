@@ -12,7 +12,10 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
+import { usePosterPalette } from '@/features/title/usePosterPalette';
+import { hexAlpha } from '@/ui/kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '@/ads/AdSlot';
 import { Button } from '@/components/Button';
@@ -31,11 +34,13 @@ import { seasonWatchedCount } from '@/lib/progress';
 import { daysUntil, episodeCode, plural, poster, profile, relativeDay, STATUS_LABEL } from '@/lib/format';
 import type { LibraryItem, MediaType, MovieDetails, ProgressAction, SeasonSummary, TvDetails } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { colors, radius, space } from '@/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 const BACKDROP = 440;
 
 export default function TitleScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ type: MediaType; id: string }>();
   const type: MediaType = params.type === 'movie' ? 'movie' : 'tv';
   const id = Number(params.id);
@@ -46,6 +51,10 @@ export default function TitleScreen() {
   const { data: entry } = useEntry(type, id);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  // The page takes its colour from the poster (Poster colour setting), fading in when it's new.
+  const pal = usePosterPalette(poster(details?.posterPath ?? null, 'w185'));
+  const ms = t.reduceMotion || !pal.fresh ? 0 : t.motion.emphasised;
+  const pageStyle = useAnimatedStyle(() => ({ backgroundColor: withTiming(pal.page, { duration: ms }) }), [pal.page, ms]);
   const posterWidth = Math.min(220, Math.round(Math.min(width, 720) * 0.55));
 
   const scrollY = useSharedValue(0);
@@ -68,9 +77,9 @@ export default function TitleScreen() {
     Share.share({ message: `${details.title} — https://www.themoviedb.org/${type}/${details.tmdbId}` }).catch(() => {});
 
   return (
-    <View style={styles.screen}>
+    <Animated.View style={[styles.screen, pageStyle]}>
       <Animated.View style={[styles.topBar, { paddingTop: insets.top, height: insets.top + 56 }]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, styles.topBarBg, barStyle]} />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.topBarBg, { backgroundColor: hexAlpha(pal.page, 0.94) }, barStyle]} />
         <IconButton icon="arrow-back" tone="glass" accessibilityLabel="Back" onPress={back} />
         <Animated.View style={[styles.barTitle, barTitleStyle]}>
           <Text variant="heading" numberOfLines={1}>
@@ -93,14 +102,14 @@ export default function TitleScreen() {
           <ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} />
         </View>
       ) : (
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl * 2 }}>
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + t.space.xxxl * 2 }}>
           {/* The poster itself, blurred, tints the top of the page in its own colours. */}
           <View style={[styles.backdrop, { height: BACKDROP + insets.top }]} pointerEvents="none">
             {details?.posterPath && (
               <Image source={{ uri: poster(details.posterPath, 'w185')! }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
             )}
             <LinearGradient
-              colors={['rgba(14,17,17,0.35)', 'rgba(14,17,17,0.7)', colors.background]}
+              colors={[hexAlpha(pal.page, 0.35), hexAlpha(pal.page, 0.7), pal.page]}
               locations={[0, 0.6, 1]}
               style={StyleSheet.absoluteFill}
             />
@@ -112,7 +121,7 @@ export default function TitleScreen() {
             ) : (
               <>
                 <View style={{ alignItems: 'center' }}>
-                  <Poster path={details.posterPath} title={details.title} width={posterWidth} size="w500" rounded={radius.lg} style={styles.poster} />
+                  <Poster path={details.posterPath} title={details.title} width={posterWidth} size="w500" rounded={t.radius.tile} style={styles.poster} />
                   {details.rating ? (
                     <View style={styles.rating}>
                       <Text variant="micro" style={styles.ratingBadge}>
@@ -124,10 +133,10 @@ export default function TitleScreen() {
                 </View>
 
                 <Actions details={details} type={type} entry={entry} />
-                {type === 'movie' ? <WatchInStreaming mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: space.md }} /> : null}
+                {type === 'movie' ? <WatchInStreaming mediaType="movie" tmdbId={details.tmdbId} style={{ marginTop: t.space.md }} /> : null}
                 <Facts details={details} type={type} />
 
-                <Text variant="title" accessibilityRole="header" style={{ marginTop: space.xl }}>
+                <Text variant="title" accessibilityRole="header" style={{ marginTop: t.space.xxl }}>
                   {details.title}
                 </Text>
                 <Overview text={details.overview} />
@@ -141,23 +150,25 @@ export default function TitleScreen() {
           </View>
           {details && (
             <View style={styles.content}>
-              <AdSlot style={{ marginTop: space.xl, marginBottom: 0 }} />
+              <AdSlot style={{ marginTop: t.space.xxl, marginBottom: 0 }} />
             </View>
           )}
           {details && details.recommendations.length > 0 && (
-            <View style={{ marginTop: space.xl }}>
+            <View style={{ marginTop: t.space.xxl }}>
               <Rail title="You may also like" items={details.recommendations} />
             </View>
           )}
         </Animated.ScrollView>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
 // ─── Primary actions ─────────────────────────────────────────────────────────
 
 function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; type: MediaType; entry: LibraryItem | null }) {
+  const t = useTheme();
+  const styles = useStyles();
   const { add, progress } = useLibraryActions();
   const tv = type === 'tv' ? (details as TvDetails) : null;
 
@@ -183,16 +194,16 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
           style={styles.addButton}
         >
           {add.isPending && add.variables?.status === primary ? (
-            <ActivityIndicator color={colors.teal} />
+            <ActivityIndicator color={t.c.accent} />
           ) : (
             <>
-              <Ionicons name="add" size={24} color={colors.text} />
+              <Ionicons name="add" size={24} color={t.c.text} />
               <Text variant="heading">{type === 'tv' ? 'Add Show' : 'Add Movie'}</Text>
             </>
           )}
         </PressableScale>
         <Pressable onPress={() => addAs(secondary)} hitSlop={10} accessibilityRole="button" disabled={add.isPending}>
-          <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+          <Text variant="caption" tone="muted" style={{ fontFamily: font('600') }}>
             {type === 'tv' ? 'Save for later instead' : 'Already watched it'}
           </Text>
         </Pressable>
@@ -207,10 +218,10 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
       accessibilityLabel={`Status: ${STATUS_LABEL[entry.status]}. Change`}
       style={styles.statusChip}
     >
-      <View style={[styles.statusDot, { backgroundColor: entry.status === 'dropped' ? colors.danger : entry.status === 'waiting' ? colors.amber : colors.teal }]} />
+      <View style={[styles.statusDot, { backgroundColor: entry.status === 'dropped' ? t.c.destructive : entry.status === 'waiting' ? t.c.warn : t.c.accent }]} />
       <Text variant="bodyStrong">{type === 'movie' && entry.isWatched ? 'Watched' : STATUS_LABEL[entry.status]}</Text>
       {entry.rating ? <Text variant="caption" tone="muted">{`★ ${entry.rating / 2}`}</Text> : null}
-      <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+      <Ionicons name="chevron-down" size={16} color={t.c.textSecondary} />
     </PressableScale>
   );
 
@@ -236,7 +247,7 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
   const watched = entry.progress.totalEpisodesWatched ?? 0;
   const total = tv?.numberOfEpisodes || entry.totalEpisodes || 0;
   return (
-    <View style={{ gap: space.md, marginTop: space.xl }}>
+    <View style={{ gap: t.space.md, marginTop: t.space.xxl }}>
       <View style={{ alignItems: 'center' }}>{statusChip}</View>
       <View style={styles.progressRow}>
         <ProgressBar value={total ? watched / total : 0} height={6} style={{ flex: 1 }} />
@@ -249,6 +260,8 @@ function Actions({ details, type, entry }: { details: TvDetails | MovieDetails; 
 }
 
 function Facts({ details, type }: { details: TvDetails | MovieDetails; type: MediaType }) {
+  const t = useTheme();
+  const styles = useStyles();
   const tv = type === 'tv' ? (details as TvDetails) : null;
   const status = tv?.status === 'Returning Series' ? 'Running' : tv?.status === 'Canceled' ? 'Canceled' : tv?.status === 'Ended' ? 'Ended' : null;
   const chips = [
@@ -262,10 +275,10 @@ function Facts({ details, type }: { details: TvDetails | MovieDetails; type: Med
   return (
     <View style={styles.facts}>
       {chips.map((c, i) => (
-        <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
           {i > 0 && <View style={styles.dot} />}
           <View style={styles.pill}>
-            <Text variant="caption" style={{ fontWeight: '600' }}>
+            <Text variant="caption" style={{ fontFamily: font('600') }}>
               {c}
             </Text>
           </View>
@@ -276,11 +289,13 @@ function Facts({ details, type }: { details: TvDetails | MovieDetails; type: Med
 }
 
 function Overview({ text }: { text: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
-    <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityHint={open ? 'Collapse' : 'Expand'} style={{ marginTop: space.sm }}>
-      <Text tone="muted" numberOfLines={open ? undefined : 4} style={{ fontSize: 16, lineHeight: 23 }}>
+    <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityHint={open ? 'Collapse' : 'Expand'} style={{ marginTop: t.space.sm }}>
+      <Text tone="muted" numberOfLines={open ? undefined : 4} style={t.text.body}>
         {text}
       </Text>
       {!open && text.length > 200 && (
@@ -293,6 +308,8 @@ function Overview({ text }: { text: string }) {
 }
 
 function NextAiring({ details }: { details: TvDetails }) {
+  const t = useTheme();
+  const styles = useStyles();
   const next = details.nextToAir;
   if (!next?.airDate) return null;
   const days = daysUntil(next.airDate);
@@ -309,19 +326,21 @@ function NextAiring({ details }: { details: TvDetails }) {
       accessibilityRole="button"
       style={styles.nextRow}
     >
-      <Ionicons name="time-outline" size={22} color={colors.teal} />
+      <Ionicons name="time-outline" size={22} color={t.c.accent} />
       <Text variant="bodyStrong" style={{ flex: 1 }}>
         {episodeCode(next.season, next.episode)} <Text tone="muted">{when}</Text>
       </Text>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={18} color={t.c.textSecondary} />
     </PressableScale>
   );
 }
 
 function Trailer({ videoKey }: { videoKey: string }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Text variant="heading" style={{ marginBottom: space.md }}>
+      <Text variant="heading" style={{ marginBottom: t.space.md }}>
         Official trailer
       </Text>
       <PressableScale
@@ -333,7 +352,7 @@ function Trailer({ videoKey }: { videoKey: string }) {
       >
         <Image source={{ uri: `https://img.youtube.com/vi/${videoKey}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         <View style={styles.play}>
-          <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 3 }} />
+          <Ionicons name="play" size={30} color={t.c.text} style={{ marginLeft: 3 }} />
         </View>
       </PressableScale>
     </View>
@@ -343,6 +362,8 @@ function Trailer({ videoKey }: { videoKey: string }) {
 // ─── Seasons ─────────────────────────────────────────────────────────────────
 
 function Seasons({ details, entry }: { details: TvDetails; entry: LibraryItem | null }) {
+  const t = useTheme();
+  const styles = useStyles();
   const { add, progress } = useLibraryActions();
   const seasons = details.seasons
     .filter((s) => s.episodeCount > 0)
@@ -383,6 +404,8 @@ function SeasonRow({
   lastAired: TvDetails['lastAired'];
   act: (action: ProgressAction, label: string) => Promise<void>;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   const n = season.seasonNumber;
   const specials = n === 0;
   const watched = seasonWatchedCount(n, season.episodeCount, entry);
@@ -426,7 +449,7 @@ function SeasonRow({
             </Text>
           </>
         )}
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        <Ionicons name="chevron-forward" size={18} color={t.c.textSecondary} />
       </Pressable>
     </View>
   );
@@ -435,22 +458,24 @@ function SeasonRow({
 // ─── Cast ────────────────────────────────────────────────────────────────────
 
 function Cast({ cast }: { cast: TvDetails['cast'] }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Text variant="heading" style={{ marginBottom: space.md }}>
+      <Text variant="heading" style={{ marginBottom: t.space.md }}>
         Starring
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -t.space.lg }} contentContainerStyle={{ paddingHorizontal: t.space.lg, gap: t.space.md }}>
         {cast.map((c) => (
           <View key={c.id} style={{ width: 112, gap: 4 }}>
             {c.profilePath ? (
               <Image source={{ uri: profile(c.profilePath)! }} style={styles.castPhoto} contentFit="cover" transition={150} />
             ) : (
               <View style={[styles.castPhoto, { alignItems: 'center', justifyContent: 'center' }]}>
-                <Ionicons name="person" size={32} color={colors.textFaint} />
+                <Ionicons name="person" size={32} color={t.c.textTertiary} />
               </View>
             )}
-            <Text variant="caption" numberOfLines={1} style={{ fontWeight: '700', color: colors.text }}>
+            <Text variant="caption" numberOfLines={1} style={{ fontFamily: font('700'), color: t.c.text }}>
               {c.name}
             </Text>
             <Text variant="caption" tone="faint" numberOfLines={1}>
@@ -464,18 +489,21 @@ function Cast({ cast }: { cast: TvDetails['cast'] }) {
 }
 
 function DetailsSkeleton({ posterWidth }: { posterWidth: number }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
-    <View style={{ alignItems: 'center', gap: space.lg }}>
+    <View style={{ alignItems: 'center', gap: t.space.lg }}>
       <SlowHint active style={{ alignSelf: 'stretch' }} />
-      <Skeleton style={{ width: posterWidth, height: posterWidth * 1.5, borderRadius: radius.lg }} />
+      <Skeleton style={{ width: posterWidth, height: posterWidth * 1.5, borderRadius: t.radius.tile }} />
       <Skeleton style={{ width: 220, height: 52 }} />
       <Skeleton style={{ width: '100%', height: 90 }} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   topBar: {
     position: 'absolute',
     top: 0,
@@ -484,81 +512,82 @@ const styles = StyleSheet.create({
     zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
+    gap: t.space.sm,
+    paddingHorizontal: t.space.md,
   },
-  topBarBg: { backgroundColor: 'rgba(14,17,17,0.94)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  topBarBg: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.c.outline },
   barTitle: { flex: 1 },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
-  content: { paddingHorizontal: space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  content: { paddingHorizontal: t.space.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
   poster: {
-    shadowColor: '#000',
+    shadowColor: '#000', /* raw-ok: shadows are black in every theme (DESIGN.md) */
     shadowOpacity: 0.55,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
     elevation: 12,
   },
-  rating: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.lg },
-  ratingBadge: { backgroundColor: colors.teal, color: colors.onTeal, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden' },
-  addWrap: { alignItems: 'center', gap: space.md, marginTop: space.xl },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, marginTop: t.space.lg },
+  ratingBadge: { backgroundColor: t.c.accent, color: t.c.onAccent, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden' },
+  addWrap: { alignItems: 'center', gap: t.space.md, marginTop: t.space.xxl },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: t.space.sm,
     minHeight: 56,
     minWidth: 240,
-    paddingHorizontal: space.xl,
-    borderRadius: radius.md,
+    paddingHorizontal: t.space.xxl,
+    borderRadius: t.radius.card,
     borderWidth: 1.5,
-    borderColor: colors.teal,
-    backgroundColor: colors.surface,
+    borderColor: t.c.accent,
+    backgroundColor: t.c.surface2,
   },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.xl },
+  actions: { flexDirection: 'row', gap: t.space.sm, marginTop: t.space.xxl },
   statusChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
+    gap: t.space.sm,
     minHeight: 48,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceRaised,
+    paddingHorizontal: t.space.lg,
+    borderRadius: t.radius.card,
+    backgroundColor: t.c.surface3,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.sm, marginTop: space.xl },
-  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.textMuted },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: t.space.sm, marginTop: t.space.xxl },
+  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.c.surface3 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: t.c.textSecondary },
   nextRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
+    gap: t.space.md,
     minHeight: 56,
-    paddingHorizontal: space.lg,
-    marginTop: space.xl,
-    borderRadius: radius.md,
+    paddingHorizontal: t.space.lg,
+    marginTop: t.space.xxl,
+    borderRadius: t.radius.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderColor: t.c.fillSelected,
+    backgroundColor: t.c.surface2,
   },
   section: {
-    marginTop: space.xl,
-    paddingTop: space.xl,
+    marginTop: t.space.xxl,
+    paddingTop: t.space.xxl,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: t.c.outline,
   },
   trailer: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: radius.md,
+    borderRadius: t.radius.card,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: t.c.surface3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  play: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
-  seasonRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60 },
-  seasonMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
-  castPhoto: { width: 112, height: 150, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
-});
+  play: { width: 64, height: 64, borderRadius: t.radius.pill, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  seasonRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: 60 },
+  seasonMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: 56 },
+  castPhoto: { width: 112, height: 150, borderRadius: t.radius.card, backgroundColor: t.c.surface3 },
+})
+);
 

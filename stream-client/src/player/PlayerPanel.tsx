@@ -1,19 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Captions, Check, Gauge, Server, SlidersHorizontal, X } from 'lucide-react-native';
-import { colors, radius, space } from '@/theme';
+import { Captions, Check, Gauge, MonitorPlay, Server, SlidersHorizontal, X } from 'lucide-react-native';
+import { chrome } from './chrome';
+import { Switch as ZSwitch } from '@/ui/kit/Switch';
+import { hexAlpha } from '@/ui/kit/Glass';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 // The player's settings in one place — server, subtitles, speed and more —
 // instead of a sheet per menu. In fullscreen it slides in from the right
 // and leaves the picture in view; on the small player it's a bottom sheet.
 
-export type PanelTab = 'server' | 'subtitles' | 'speed' | 'more';
+export type PanelTab = 'server' | 'quality' | 'subtitles' | 'speed' | 'more';
 
 export interface PanelData {
   servers: { name: string; selected: boolean }[];
   tracks: { label: string; language?: string; selected: boolean }[];
   subtitlesOff: boolean;
+  /** The server's qualities, best first; empty when it has no choice. */
+  qualities: string[];
+  quality: string;
   speeds: number[];
   rate: number;
   serverControls: boolean;
@@ -23,6 +29,7 @@ export interface PanelData {
 export interface PanelActions {
   pickServer(index: number): void;
   pickTrack(index: number): void;
+  pickQuality(quality: string): void;
   pickSpeed(rate: number): void;
   setServerControls(on: boolean): void;
   setGestures(on: boolean): void;
@@ -30,6 +37,7 @@ export interface PanelActions {
 
 const TABS: { key: PanelTab; label: string; icon: typeof Server }[] = [
   { key: 'server', label: 'Server', icon: Server },
+  { key: 'quality', label: 'Quality', icon: MonitorPlay },
   { key: 'subtitles', label: 'Subtitles', icon: Captions },
   { key: 'speed', label: 'Speed', icon: Gauge },
   { key: 'more', label: 'More', icon: SlidersHorizontal },
@@ -52,6 +60,8 @@ export default function PlayerPanel({
   onTab: (tab: PanelTab) => void;
   onClose: () => void;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const shown = useRef(new Animated.Value(0)).current;
@@ -78,7 +88,7 @@ export default function PlayerPanel({
         <Animated.View
           style={[
             styles.side,
-            { width: panelWidth + insets.right, paddingRight: insets.right, paddingTop: Math.max(insets.top, space.md), paddingBottom: Math.max(insets.bottom, space.md) },
+            { width: panelWidth + insets.right, paddingRight: insets.right, paddingTop: Math.max(insets.top, t.space.md), paddingBottom: Math.max(insets.bottom, t.space.md) },
             { transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [panelWidth + insets.right, 0] }) }] },
           ]}
         >
@@ -91,7 +101,7 @@ export default function PlayerPanel({
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close settings" />
-      <View style={[styles.sheet, { maxHeight: height * 0.72, paddingBottom: insets.bottom + space.md }]}>
+      <View style={[styles.sheet, { maxHeight: height * 0.72, paddingBottom: insets.bottom + t.space.md }]}>
         <View style={styles.handle} />
         {body}
       </View>
@@ -114,7 +124,9 @@ function PanelBody({
   onClose: () => void;
   compact: boolean;
 }) {
-  const tabs = TABS.filter((t) => t.key !== 'subtitles' || data.tracks.length > 0);
+  const t = useTheme();
+  const styles = useStyles();
+  const tabs = TABS.filter((t) => (t.key !== 'subtitles' || data.tracks.length > 0) && (t.key !== 'quality' || data.qualities.length > 1));
   return (
     <View style={{ flexShrink: 1 }}>
       <View style={styles.header}>
@@ -124,23 +136,33 @@ function PanelBody({
             const Icon = t.icon;
             return (
               <Pressable key={t.key} onPress={() => onTab(t.key)} style={[styles.tab, active && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-                <Icon size={15} color={active ? '#000' : colors.white90} />
+                <Icon size={15} color={active ? chrome.black : chrome.white90} />
                 <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.label}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
         <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel="Close settings">
-          <X size={18} color={colors.white90} />
+          <X size={18} color={chrome.white90} />
         </Pressable>
       </View>
 
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: space.sm }} bounces={false}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: t.space.sm }} bounces={false}>
         {tab === 'server' && (
           <>
             <Text style={styles.hint}>If it doesn’t play, another server usually does. Zenith also switches by itself.</Text>
             {data.servers.map((s, i) => (
               <Row key={s.name} label={s.name} selected={s.selected} tag={s.selected ? 'Playing' : undefined} onPress={() => actions.pickServer(i)} compact={compact} />
+            ))}
+          </>
+        )}
+
+        {tab === 'quality' && (
+          <>
+            <Text style={styles.hint}>What this server offers. Auto changes with your connection.</Text>
+            <Row label="Auto" selected={data.quality === 'auto'} onPress={() => actions.pickQuality('auto')} compact={compact} />
+            {data.qualities.map((q) => (
+              <Row key={q} label={q} tag={Number.parseInt(q, 10) >= 720 ? 'HD' : undefined} selected={data.quality === q} onPress={() => actions.pickQuality(q)} compact={compact} />
             ))}
           </>
         )}
@@ -174,14 +196,14 @@ function PanelBody({
               <Text style={styles.rowLabel}>Gestures</Text>
               <Text style={styles.rowDetail}>Double-tap the sides to skip 10 s; in fullscreen, swipe up and down on the left for brightness, on the right for volume.</Text>
             </View>
-            <Switch value={data.gestures} onValueChange={actions.setGestures} trackColor={{ true: colors.accent, false: colors.white20 }} thumbColor="#fff" />
+            <ZSwitch label="Gestures" value={data.gestures} onValueChange={actions.setGestures} />
           </View>
           <View style={styles.switchRow}>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.rowLabel}>Server’s own controls</Text>
               <Text style={styles.rowDetail}>Shows the server’s menus instead of Zenith’s — for its qualities or its own subtitles. Its ads can come with them.</Text>
             </View>
-            <Switch value={data.serverControls} onValueChange={actions.setServerControls} trackColor={{ true: colors.accent, false: colors.white20 }} thumbColor="#fff" />
+            <ZSwitch label="Server’s own controls" value={data.serverControls} onValueChange={actions.setServerControls} />
           </View>
           </>
         )}
@@ -191,53 +213,57 @@ function PanelBody({
 }
 
 function Row({ label, tag, selected, onPress, compact }: { label: string; tag?: string; selected: boolean; onPress: () => void; compact: boolean }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.row, compact && styles.rowCompact, selected && styles.rowSelected, pressed && { backgroundColor: colors.white10 }]}
+      style={({ pressed }) => [styles.row, compact && styles.rowCompact, selected && styles.rowSelected, pressed && { backgroundColor: chrome.white10 }]}
     >
-      <Text style={[styles.rowLabel, selected && { color: colors.accent }]} numberOfLines={1}>
+      <Text style={[styles.rowLabel, selected && { color: t.c.accent }]} numberOfLines={1}>
         {label}
       </Text>
       {tag ? (
         <View style={[styles.tag, selected && styles.tagSelected]}>
-          <Text style={[styles.tagText, selected && { color: colors.accent }]}>{tag}</Text>
+          <Text style={[styles.tagText, selected && { color: t.c.accent }]}>{tag}</Text>
         </View>
       ) : null}
       <View style={{ flex: 1 }} />
-      {selected && <Check size={18} color={colors.accent} />}
+      {selected && <Check size={18} color={t.c.accent} />}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
   dim: { backgroundColor: 'rgba(0,0,0,0.35)' },
-  side: { position: 'absolute', top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(16,16,16,0.97)', borderLeftWidth: 1, borderColor: colors.border, paddingLeft: space.md },
+  side: { position: 'absolute', top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(16,16,16,0.97)', borderLeftWidth: 1, borderColor: chrome.white10, paddingLeft: t.space.md },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderColor: colors.border, borderWidth: 1, paddingTop: space.sm, paddingHorizontal: space.md },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.white20, marginBottom: space.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
-  tabs: { gap: 6, paddingRight: space.sm },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.white5, borderWidth: 1, borderColor: colors.white10 },
-  tabActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  tabText: { color: colors.white90, fontSize: 13, fontWeight: '700' },
-  tabTextActive: { color: '#000' },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white5, marginLeft: 'auto' },
-  hint: { color: colors.muted, fontSize: 12, lineHeight: 17, paddingHorizontal: space.sm, paddingBottom: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, borderRadius: radius.md },
+  sheet: { backgroundColor: chrome.panel, borderTopLeftRadius: t.radius.sheet, borderTopRightRadius: t.radius.sheet, borderColor: chrome.white10, borderWidth: 1, paddingTop: t.space.sm, paddingHorizontal: t.space.md },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: chrome.white20, marginBottom: t.space.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, marginBottom: t.space.sm },
+  tabs: { gap: 6, paddingRight: t.space.sm },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: t.radius.pill, backgroundColor: chrome.white5, borderWidth: 1, borderColor: chrome.white10 },
+  tabActive: { backgroundColor: t.c.accent, borderColor: t.c.accent },
+  tabText: { color: chrome.white90, ...t.text.meta },
+  tabTextActive: { color: chrome.black },
+  close: { width: 36, height: 36, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.white5, marginLeft: 'auto' },
+  hint: { color: chrome.white70, ...t.text.caption, paddingHorizontal: t.space.sm, paddingBottom: t.space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: 52, paddingHorizontal: t.space.md, borderRadius: t.radius.card },
   rowCompact: { minHeight: 46 },
-  rowSelected: { backgroundColor: 'rgba(255,153,0,0.1)' },
-  rowLabel: { color: colors.foreground, fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  rowDetail: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  tag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.white10 },
-  tagSelected: { backgroundColor: 'rgba(255,153,0,0.18)' },
-  tagText: { color: colors.white70, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  speedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.xs, paddingTop: space.xs },
-  speed: { minWidth: 76, height: 48, paddingHorizontal: space.md, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white5, borderWidth: 1, borderColor: colors.white10 },
-  speedActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  speedText: { color: colors.foreground, fontSize: 15, fontWeight: '700' },
-  speedTextActive: { color: '#000' },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.sm, paddingVertical: space.sm },
-});
+  rowSelected: { backgroundColor: hexAlpha(t.c.accent, 0.1) },
+  rowLabel: { color: chrome.white, ...t.text.label, flexShrink: 1 },
+  rowDetail: { color: chrome.white70, ...t.text.caption },
+  tag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: chrome.white10 },
+  tagSelected: { backgroundColor: hexAlpha(t.c.accent, 0.18) },
+  tagText: { color: chrome.white70, ...t.text.badge,  },
+  speedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, paddingHorizontal: t.space.xs, paddingTop: t.space.xs },
+  speed: { minWidth: 76, height: 48, paddingHorizontal: t.space.md, borderRadius: t.radius.card, alignItems: 'center', justifyContent: 'center', backgroundColor: chrome.white5, borderWidth: 1, borderColor: chrome.white10 },
+  speedActive: { backgroundColor: t.c.accent, borderColor: t.c.accent },
+  speedText: { color: chrome.white, ...t.text.label },
+  speedTextActive: { color: chrome.black },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.sm, paddingVertical: t.space.sm },
+})
+);

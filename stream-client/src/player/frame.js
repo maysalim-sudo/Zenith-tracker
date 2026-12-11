@@ -6,7 +6,8 @@
 //   3. applies the app's commands,
 //   4. hides the server's own controls on request (and restores them),
 //   5. starts playback on its own when the app asks (Next episode),
-//   6. says so when a server can't play the title.
+//   6. says so when a server can't play the title,
+//   7. finds the qualities the server's player has, and switches between them.
 // Everything goes to the top frame (wrapper.html) over postMessage, tagged
 // with this player's token; protocol.ts checks it there.
 (function () {
@@ -25,6 +26,38 @@
   if (window === window.top) return;
   // Trailers aren't the stream.
   if (/(^|\.)youtube(-nocookie)?\.com$/i.test(location.hostname)) return;
+
+  // hls.js players (vidsrc.me's, for one) keep their qualities to themselves. Catch
+  // each one as it attaches to a video: this runs before the page's scripts, so the
+  // moment hls.js is defined, its attach step is wrapped. (Used in part 7.)
+  var hlsPlayers = [];
+  function hookHls(H) {
+    try {
+      if (!H || !H.prototype || H.prototype.__zpHooked) return;
+      var attach = H.prototype.attachMedia;
+      if (typeof attach !== 'function') return;
+      H.prototype.__zpHooked = true;
+      H.prototype.attachMedia = function () {
+        if (hlsPlayers.indexOf(this) < 0) hlsPlayers.push(this);
+        if (hlsPlayers.length > 5) hlsPlayers.shift();
+        return attach.apply(this, arguments);
+      };
+    } catch (e) {}
+  }
+  try {
+    var hlsValue = window.Hls;
+    if (hlsValue) hookHls(hlsValue);
+    Object.defineProperty(window, 'Hls', {
+      configurable: true,
+      get: function () {
+        return hlsValue;
+      },
+      set: function (v) {
+        hlsValue = v;
+        hookHls(v);
+      },
+    });
+  } catch (e) {}
 
   var MIN_FEATURE_SECONDS = 120; // anything shorter is an ad or a preview
   var video = null;
@@ -116,6 +149,7 @@
     if (!video) return;
     lastReport = Date.now();
     var tracks = tracksOf(video);
+    var q = qualitySource();
     post(window.top, {
       t: 'state',
       p: {
@@ -130,6 +164,8 @@
         muted: !!video.muted,
         tracks: tracks.list,
         track: tracks.showing,
+        qualities: q ? q.labels : [],
+        quality: q ? q.current : 'auto',
       },
     });
   }
@@ -184,6 +220,10 @@
         break;
       case 'setTrack':
         setTrack(Number(c.index));
+        break;
+      case 'setQuality':
+        var q = qualitySource();
+        if (q) q.set(String(c.quality));
         break;
     }
     report();
@@ -281,6 +321,112 @@
       post(window.top, { t: 'problem' });
     }
   }, 2000);
+
+  // ---- 7. qualities ----
+  // Three kinds of server player can switch: hls.js (caught above), JW Player, and
+  // players with a Vidstack-style quality menu (vidlink). Each becomes the same shape:
+  // labels best first ("1080p"), the current one or "auto", and set(label).
+
+  var STEPS = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+  // A wide film is 1920×800: named by its width, that's 1080p, as people expect.
+  function labelFor(w, h) {
+    var n = Math.max(Number(h) || 0, Math.round(((Number(w) || 0) * 9) / 16));
+    if (!n) return null;
+    var best = STEPS[0];
+    for (var i = 1; i < STEPS.length; i++) if (Math.abs(STEPS[i] - n) < Math.abs(best - n)) best = STEPS[i];
+    return best + 'p';
+  }
+  function labelOf(text) {
+    var m = /(\d{3,4})\s*p/i.exec(String(text || ''));
+    return m ? m[1] + 'p' : null;
+  }
+  function byLines(a, b) {
+    return parseInt(b, 10) - parseInt(a, 10);
+  }
+  // label → index, keeping the first (or the better one when told how) per label.
+  function shape(map, current, set) {
+    var labels = Object.keys(map).sort(byLines);
+    if (labels.length < 2) return null;
+    return { labels: labels.slice(0, 12), current: current && map[current] !== undefined ? current : 'auto', set: set };
+  }
+
+  function fromHls() {
+    var h = null;
+    for (var i = hlsPlayers.length - 1; i >= 0; i--) if (hlsPlayers[i].media === video) h = h || hlsPlayers[i];
+    if (!h || !h.levels || h.levels.length < 2) return null;
+    var map = {};
+    for (var j = 0; j < h.levels.length; j++) {
+      var l = h.levels[j];
+      var label = labelFor(l.width, l.height);
+      if (label && (map[label] === undefined || (l.bitrate || 0) > (h.levels[map[label]].bitrate || 0))) map[label] = j;
+    }
+    var manual = typeof h.manualLevel === 'number' ? h.manualLevel : h.autoLevelEnabled ? -1 : h.currentLevel;
+    var current = manual >= 0 && h.levels[manual] ? labelFor(h.levels[manual].width, h.levels[manual].height) : 'auto';
+    return shape(map, current, function (want) {
+      h.currentLevel = want === 'auto' || map[want] === undefined ? -1 : map[want];
+    });
+  }
+
+  function fromJw() {
+    if (typeof window.jwplayer !== 'function') return null;
+    var p = window.jwplayer();
+    if (!p || typeof p.getQualityLevels !== 'function') return null;
+    var levels = p.getQualityLevels() || [];
+    var map = {};
+    var auto = -1;
+    for (var i = 0; i < levels.length; i++) {
+      var l = levels[i] || {};
+      if (/auto/i.test(l.label)) auto = i;
+      var label = labelOf(l.label) || labelFor(l.width, l.height);
+      if (label && map[label] === undefined) map[label] = i;
+    }
+    var at = p.getCurrentQuality();
+    var current = at === auto ? 'auto' : labelOf((levels[at] || {}).label) || labelFor((levels[at] || {}).width, (levels[at] || {}).height);
+    return shape(map, current, function (want) {
+      if (want === 'auto') {
+        if (auto >= 0) p.setCurrentQuality(auto);
+      } else if (map[want] !== undefined) p.setCurrentQuality(map[want]);
+    });
+  }
+
+  function fromMenu() {
+    var items = document.querySelectorAll('[role="menuitemradio"]');
+    var map = {};
+    var els = {};
+    var autoEl = null;
+    var current = null;
+    for (var i = 0; i < items.length && i < 60; i++) {
+      var el = items[i];
+      var text = String(el.textContent || '').trim();
+      var checked = el.getAttribute('aria-checked') === 'true';
+      if (/^auto\b/i.test(text)) {
+        autoEl = el;
+        if (checked) current = 'auto';
+        continue;
+      }
+      var label = /^\d{3,4}\s*p\b/i.test(text) ? labelOf(text) : null;
+      if (!label || map[label] !== undefined) continue;
+      map[label] = i;
+      els[label] = el;
+      if (checked) current = label;
+    }
+    return shape(map, current, function (want) {
+      var el = want === 'auto' ? autoEl : els[want];
+      if (el) el.click();
+    });
+  }
+
+  function qualitySource() {
+    if (!video) return null;
+    var kinds = [fromHls, fromJw, fromMenu];
+    for (var i = 0; i < kinds.length; i++) {
+      try {
+        var q = kinds[i]();
+        if (q) return q;
+      } catch (e) {}
+    }
+    return null;
+  }
 
   // ---- messages ----
 

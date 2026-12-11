@@ -15,10 +15,12 @@ import { episodeCode, parseDay } from '@/lib/format';
 import { isAfter, seasonWatchedCount } from '@/lib/progress';
 import type { Episode, LibraryItem, ProgressAction } from '@/lib/types';
 import { toast } from '@/store/toast';
-import { colors, space } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 
 /** One season: every episode with a watched toggle, and "mark all" in the header. */
 export default function SeasonScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const p = useLocalSearchParams<{ id: string; season: string }>();
   const tvId = Number(p.id);
   const n = Number(p.season);
@@ -122,9 +124,9 @@ export default function SeasonScreen() {
               style={styles.markAll}
             >
               {busy === 'all' ? (
-                <ActivityIndicator color={colors.teal} />
+                <ActivityIndicator color={t.c.accent} />
               ) : (
-                <Ionicons name="checkmark-done" size={26} color={complete ? colors.teal : colors.text} />
+                <Ionicons name="checkmark-done" size={26} color={complete ? t.c.accent : t.c.text} />
               )}
             </Pressable>
           ) : (
@@ -150,7 +152,7 @@ export default function SeasonScreen() {
             keyExtractor={(e) => String(e.episodeNumber)}
             renderItem={renderEpisode}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
-            contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl * 2 }}
+            contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingBottom: t.space.xxxl * 2 }}
           />
         )}
       </View>
@@ -158,21 +160,23 @@ export default function SeasonScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   frame: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: space.sm },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 19 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm, paddingHorizontal: t.space.sm, paddingVertical: t.space.sm },
+  headerTitle: { flex: 1, textAlign: 'center', ...t.text.cardTitle },
   markAll: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   progress: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingBottom: space.lg,
+    gap: t.space.md,
+    paddingHorizontal: t.space.lg,
+    paddingBottom: t.space.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: t.c.outline,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-});
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingVertical: t.space.lg },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: t.c.outline },
+})
+);

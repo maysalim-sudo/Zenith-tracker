@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, type PressableProps } from 'react-native';
 import Animated, { css } from 'react-native-reanimated';
-import { cssEase } from '@/theme';
+import { cssEase, makeStyles, useTheme } from '@/ui/theme';
 
 // One element, so layout styles (flex, width, margins) passed by callers
 // land on the node that actually sits in the parent's layout.
@@ -21,6 +21,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
  * is enough — no gesture, so no shared value.
  */
 export function PressableScale({ children, style, scale = 0.97, disabled, onPressIn, onPressOut, ...rest }: Props) {
+  const t = useTheme();
   const [pressed, setPressed] = useState(false);
   return (
     <AnimatedPressable

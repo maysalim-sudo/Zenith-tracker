@@ -11,10 +11,12 @@ import { useSeason, useTv } from '@/data/catalog';
 import { useEntry, useLibraryActions } from '@/data/library';
 import { episodeCode, parseDay, relativeDay, still } from '@/lib/format';
 import { toast } from '@/store/toast';
-import { colors, radius, space } from '@/theme';
+import { font, makeStyles, useTheme } from '@/ui/theme';
 
 /** Episode details as a sheet: still, synopsis, air date, and a watched toggle. */
 export default function EpisodeSheet() {
+  const t = useTheme();
+  const styles = useStyles();
   const p = useLocalSearchParams<{ id: string; season: string; episode: string }>();
   const tvId = Number(p.id);
   const seasonNumber = Number(p.season);
@@ -50,7 +52,7 @@ export default function EpisodeSheet() {
     );
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + t.space.lg }]}>
       {!ep ? (
         <Loading />
       ) : (
@@ -58,8 +60,8 @@ export default function EpisodeSheet() {
           {ep.stillPath ? (
             <Image source={{ uri: still(ep.stillPath)! }} style={styles.still} contentFit="cover" transition={150} />
           ) : null}
-          <View style={{ gap: 4, marginTop: space.lg }}>
-            <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+          <View style={{ gap: 4, marginTop: t.space.lg }}>
+            <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
               {show.data?.title} · {episodeCode(seasonNumber, episodeNumber)}
             </Text>
             <Text variant="title">{ep.name}</Text>
@@ -77,12 +79,12 @@ export default function EpisodeSheet() {
             </View>
           </View>
           {ep.overview ? (
-            <Text tone="muted" style={{ marginTop: space.md }}>
+            <Text tone="muted" style={{ marginTop: t.space.md }}>
               {ep.overview}
             </Text>
           ) : null}
           {aired ? (
-            <WatchInStreaming mediaType="tv" tmdbId={tvId} season={seasonNumber} episode={episodeNumber} style={{ marginTop: space.xl }} />
+            <WatchInStreaming mediaType="tv" tmdbId={tvId} season={seasonNumber} episode={episodeNumber} style={{ marginTop: t.space.xxl }} />
           ) : null}
           {entry && aired && (
             <Button
@@ -91,7 +93,7 @@ export default function EpisodeSheet() {
               variant={watched ? 'secondary' : 'primary'}
               loading={progress.isPending}
               onPress={toggle}
-              style={{ marginTop: space.xl }}
+              style={{ marginTop: t.space.xxl }}
             />
           )}
         </>
@@ -100,8 +102,10 @@ export default function EpisodeSheet() {
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.surface, padding: space.xl, paddingTop: space.xl + 4 },
-  still: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md, backgroundColor: colors.surfaceRaised },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  sheet: { backgroundColor: t.c.surface2, padding: t.space.xxl, paddingTop: t.space.xxl + 4 },
+  still: { width: '100%', aspectRatio: 16 / 9, borderRadius: t.radius.card, backgroundColor: t.c.surface3 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-});
+})
+);

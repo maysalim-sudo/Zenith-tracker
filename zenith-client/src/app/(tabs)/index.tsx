@@ -21,7 +21,9 @@ import type { LibraryItem, UpNextEntry } from '@/lib/types';
 import { usePrefs, type UpNextKind, type UpNextSort } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { toast } from '@/store/toast';
-import { colors, ease, radius, space } from '@/theme';
+import { ease, font, makeStyles, useTheme } from '@/ui/theme';
+import { usePendingRemovals } from '@/store/pendingRemoval';
+import { itemKey } from '@/lib/format';
 
 // A finished show slides out and the rest close the gap — without that, the
 // list would jump under the user's thumb.
@@ -53,6 +55,8 @@ function sortEntries(entries: UpNextEntry[], sort: UpNextSort) {
 }
 
 export default function UpNextScreen() {
+  const t = useTheme();
+  const styles = useStyles();
   const kind = usePrefs((s) => s.upNextKind);
   const setKind = usePrefs((s) => s.setUpNextKind);
   const user = useSession((s) => s.user);
@@ -81,6 +85,8 @@ export default function UpNextScreen() {
 }
 
 function ShowsList({ guest }: { guest: boolean }) {
+  const t = useTheme();
+  const styles = useStyles();
   const { data, isLoading, isError, error, refetch } = useUpNext();
   const watch = useWatchNext();
   const sort = usePrefs((s) => s.upNextSort);
@@ -95,8 +101,10 @@ function ShowsList({ guest }: { guest: boolean }) {
   // A promise, so the card can show "saving" until the server has confirmed.
   const onWatch = useCallback((entry: UpNextEntry) => watch.mutateAsync(entry), [watch]);
 
-  const watching = useMemo(() => sortEntries(data?.watching ?? [], sort), [data, sort]);
-  const waiting = data?.waiting ?? [];
+  const pending = usePendingRemovals();
+  const shown = (e: UpNextEntry) => !pending.has(itemKey(e.show.mediaType, e.show.tmdbId));
+  const watching = useMemo(() => sortEntries((data?.watching ?? []).filter(shown), sort), [data, sort, pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waiting = (data?.waiting ?? []).filter(shown);
 
   if (isLoading) return <LoadingCards />;
   if (isError) return <ErrorState message={(error as Error).message} onRetry={refetch} />;
@@ -104,7 +112,7 @@ function ShowsList({ guest }: { guest: boolean }) {
   return (
     <ScrollView
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.c.accent} colors={[t.c.accent]} />}
     >
       {guest && <GuestBanner />}
       {watching.length === 0 && waiting.length === 0 ? (
@@ -140,7 +148,7 @@ function ShowsList({ guest }: { guest: boolean }) {
                     accessibilityLabel={showWaiting ? 'Hide up to date shows' : 'Show up to date shows'}
                     style={styles.toggle}
                   >
-                    <Text variant="caption" tone="teal" style={{ fontWeight: '700' }}>
+                    <Text variant="caption" tone="teal" style={{ fontFamily: font('700') }}>
                       {showWaiting ? 'Hide' : 'Show'}
                     </Text>
                   </PressableScale>
@@ -161,11 +169,14 @@ function ShowsList({ guest }: { guest: boolean }) {
 }
 
 function MoviesList() {
+  const t = useTheme();
+  const styles = useStyles();
   const { data, isLoading, isError, error, refetch } = useLibrary();
   const { progress } = useLibraryActions();
+  const pending = usePendingRemovals();
   const movies = useMemo(
-    () => (data ?? []).filter((i) => i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
-    [data]
+    () => (data ?? []).filter((i) => !pending.has(itemKey(i.mediaType, i.tmdbId)) && i.mediaType === 'movie' && !i.isWatched && ['plan_to_watch', 'watching'].includes(i.status)),
+    [data, pending]
   );
 
   const onWatch = useCallback(
@@ -214,9 +225,11 @@ function MoviesList() {
 }
 
 function GuestBanner() {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.banner}>
-      <Ionicons name="phone-portrait-outline" size={20} color={colors.teal} />
+      <Ionicons name="phone-portrait-outline" size={20} color={t.c.accent} />
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong">Saved on this device</Text>
         <Text variant="caption" tone="muted">
@@ -229,16 +242,18 @@ function GuestBanner() {
 }
 
 function LoadingCards() {
+  const t = useTheme();
+  const styles = useStyles();
   return (
-    <View style={[styles.content, { gap: space.lg }]}>
+    <View style={[styles.content, { gap: t.space.lg }]}>
       <SlowHint active />
       {Array.from({ length: 4 }, (_, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: space.lg }}>
+        <View key={i} style={{ flexDirection: 'row', gap: t.space.lg }}>
           <Skeleton style={{ width: 96, height: 144 }} />
-          <View style={{ flex: 1, gap: space.sm, paddingTop: 4 }}>
+          <View style={{ flex: 1, gap: t.space.sm, paddingTop: 4 }}>
             <Skeleton style={{ height: 22, width: '75%' }} />
             <Skeleton style={{ height: 16, width: '55%' }} />
-            <Skeleton style={{ height: 6, marginTop: space.md }} />
+            <Skeleton style={{ height: 6, marginTop: t.space.md }} />
           </View>
         </View>
       ))}
@@ -246,30 +261,32 @@ function LoadingCards() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((t) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.c.page },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.lg,
+    gap: t.space.sm,
+    paddingHorizontal: t.space.lg,
+    paddingTop: t.space.md,
+    paddingBottom: t.space.lg,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
   },
-  content: { paddingHorizontal: space.lg, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  content: { paddingHorizontal: t.space.lg, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' },
   toggle: { paddingVertical: 4, paddingHorizontal: 8 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    marginBottom: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.tealSoft,
+    gap: t.space.md,
+    padding: t.space.md,
+    marginBottom: t.space.lg,
+    borderRadius: t.radius.tile,
+    backgroundColor: t.c.accentSoft,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(128,203,196,0.25)',
   },
-});
+})
+);
