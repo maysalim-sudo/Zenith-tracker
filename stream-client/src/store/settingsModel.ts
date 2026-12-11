@@ -1,5 +1,6 @@
 import type { ThemeName } from '../ui/theme/themes';
 import { readFilter, sameFilter, type BrowseFilter } from '../lib/browse.ts';
+import { QUALITY_PREFS, type QualityPref } from '../player/quality.ts';
 
 // Every app setting, its defaults, and how saved values are read back.
 // Pure (no storage), so tests run it; settings.ts keeps it on the phone.
@@ -26,7 +27,7 @@ export interface Settings {
   posterColour: boolean;
   reduceMotion: ReduceMotion;
   home: { rows: HomeRowKey[]; hidden: HomeRowKey[]; hero: HeroMode; pinned: PinnedRow[] };
-  player: { gestures: boolean; autoplayNext: boolean; subtitleLanguage: string | null; resume: ResumeMode };
+  player: { gestures: boolean; autoplayNext: boolean; subtitleLanguage: string | null; resume: ResumeMode; quality: QualityPref };
   listSort: ListSort;
   /** Titles TMDB marks adult (like hentai) in Search, Browse and pinned rows. Off by default, kept on this phone only. */
   adultTitles: boolean;
@@ -46,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   posterColour: true,
   reduceMotion: 'system',
   home: { rows: [...HOME_ROWS], hidden: ['myList'], hero: 'pick', pinned: [] },
-  player: { gestures: true, autoplayNext: true, subtitleLanguage: null, resume: 'continue' },
+  player: { gestures: true, autoplayNext: true, subtitleLanguage: null, resume: 'continue', quality: 'auto' },
   listSort: 'recent',
   adultTitles: false,
 };
@@ -109,6 +110,7 @@ export function mergeSettings(saved: unknown): Settings {
       autoplayNext: bool(player.autoplayNext, d.player.autoplayNext),
       subtitleLanguage: typeof lang === 'string' && lang.length <= 16 ? lang : null,
       resume: oneOf(player.resume, ['continue', 'ask'] as const, d.player.resume),
+      quality: oneOf(player.quality, QUALITY_PREFS, d.player.quality),
     },
     listSort: oneOf(raw.listSort, ['recent', 'title', 'added'] as const, d.listSort),
     adultTitles: bool(raw.adultTitles, d.adultTitles),

@@ -89,3 +89,9 @@ test('adult titles are off unless saved on', () => {
   assert.equal(mergeSettings({ adultTitles: 'yes' }).adultTitles, false);
   assert.equal(mergeSettings({ adultTitles: true }).adultTitles, true);
 });
+
+test('video quality defaults to Auto and odd saved values fall back', () => {
+  assert.equal(DEFAULT_SETTINGS.player.quality, 'auto');
+  assert.equal(mergeSettings({ player: { quality: '720p' } }).player.quality, '720p');
+  assert.equal(mergeSettings({ player: { quality: '4k' } }).player.quality, 'auto');
+});

@@ -13,6 +13,7 @@ export type SettingId =
   | 'autoplayNext'
   | 'subtitleLanguage'
   | 'resume'
+  | 'quality'
   | 'gestures'
   | 'listSort'
   | 'account'
@@ -39,6 +40,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'autoplayNext', group: 'Player', title: 'Play next episode', keywords: ['autoplay', 'next', 'countdown', 'binge'] },
   { id: 'subtitleLanguage', group: 'Player', title: 'Subtitle language', keywords: ['subtitles', 'captions', 'language', 'cc'] },
   { id: 'resume', group: 'Player', title: 'Resume', keywords: ['continue', 'where you stopped', 'start over', 'position'] },
+  { id: 'quality', group: 'Player', title: 'Video quality', keywords: ['1080p', '720p', '480p', 'hd', 'resolution', 'data', 'quality'] },
   { id: 'gestures', group: 'Player', title: 'Gestures', keywords: ['double tap', 'swipe', 'brightness', 'volume', 'skip'] },
   { id: 'listSort', group: 'My List', title: 'Sort My List', keywords: ['order', 'sort', 'alphabetical', 'recent'] },
   { id: 'account', group: 'Account', title: 'Your account', keywords: ['profile', 'email', 'name', 'user'] },

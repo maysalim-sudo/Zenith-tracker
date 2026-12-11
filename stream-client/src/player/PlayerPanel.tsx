@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Captions, Check, Gauge, Server, SlidersHorizontal, X } from 'lucide-react-native';
+import { Captions, Check, Gauge, MonitorPlay, Server, SlidersHorizontal, X } from 'lucide-react-native';
 import { chrome } from './chrome';
 import { Switch as ZSwitch } from '@/ui/kit/Switch';
 import { hexAlpha } from '@/ui/kit/Glass';
@@ -11,12 +11,15 @@ import { makeStyles, useTheme } from '@/ui/theme';
 // instead of a sheet per menu. In fullscreen it slides in from the right
 // and leaves the picture in view; on the small player it's a bottom sheet.
 
-export type PanelTab = 'server' | 'subtitles' | 'speed' | 'more';
+export type PanelTab = 'server' | 'quality' | 'subtitles' | 'speed' | 'more';
 
 export interface PanelData {
   servers: { name: string; selected: boolean }[];
   tracks: { label: string; language?: string; selected: boolean }[];
   subtitlesOff: boolean;
+  /** The server's qualities, best first; empty when it has no choice. */
+  qualities: string[];
+  quality: string;
   speeds: number[];
   rate: number;
   serverControls: boolean;
@@ -26,6 +29,7 @@ export interface PanelData {
 export interface PanelActions {
   pickServer(index: number): void;
   pickTrack(index: number): void;
+  pickQuality(quality: string): void;
   pickSpeed(rate: number): void;
   setServerControls(on: boolean): void;
   setGestures(on: boolean): void;
@@ -33,6 +37,7 @@ export interface PanelActions {
 
 const TABS: { key: PanelTab; label: string; icon: typeof Server }[] = [
   { key: 'server', label: 'Server', icon: Server },
+  { key: 'quality', label: 'Quality', icon: MonitorPlay },
   { key: 'subtitles', label: 'Subtitles', icon: Captions },
   { key: 'speed', label: 'Speed', icon: Gauge },
   { key: 'more', label: 'More', icon: SlidersHorizontal },
@@ -121,7 +126,7 @@ function PanelBody({
 }) {
   const t = useTheme();
   const styles = useStyles();
-  const tabs = TABS.filter((t) => t.key !== 'subtitles' || data.tracks.length > 0);
+  const tabs = TABS.filter((t) => (t.key !== 'subtitles' || data.tracks.length > 0) && (t.key !== 'quality' || data.qualities.length > 1));
   return (
     <View style={{ flexShrink: 1 }}>
       <View style={styles.header}>
@@ -148,6 +153,16 @@ function PanelBody({
             <Text style={styles.hint}>If it doesn’t play, another server usually does. Zenith also switches by itself.</Text>
             {data.servers.map((s, i) => (
               <Row key={s.name} label={s.name} selected={s.selected} tag={s.selected ? 'Playing' : undefined} onPress={() => actions.pickServer(i)} compact={compact} />
+            ))}
+          </>
+        )}
+
+        {tab === 'quality' && (
+          <>
+            <Text style={styles.hint}>What this server offers. Auto changes with your connection.</Text>
+            <Row label="Auto" selected={data.quality === 'auto'} onPress={() => actions.pickQuality('auto')} compact={compact} />
+            {data.qualities.map((q) => (
+              <Row key={q} label={q} tag={Number.parseInt(q, 10) >= 720 ? 'HD' : undefined} selected={data.quality === q} onPress={() => actions.pickQuality(q)} compact={compact} />
             ))}
           </>
         )}

@@ -20,6 +20,7 @@ import { isAllowedPlayerNavigation } from './navigation';
 import { checkAppMessage } from './protocol';
 import { chrome } from './chrome';
 import { pickSubtitle } from './subtitlePick';
+import { pickQuality } from './quality';
 import { getSettings } from '@/store/settings';
 import { hexAlpha } from '@/ui/kit/Glass';
 import { makeStyles, useTheme } from '@/ui/theme';
@@ -83,6 +84,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbacks = useRef({ onState, onEnded });
   const subtitlesApplied = useRef(false);
+  const qualityApplied = useRef(false);
   callbacks.current = { onState, onEnded };
 
   const provider = PROVIDERS[providerIndex];
@@ -112,6 +114,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
   const first = useRef(true);
   useEffect(() => {
     resumed.current = false;
+    qualityApplied.current = false;
     setState(null);
     setLoading(true);
     if (first.current) {
@@ -177,6 +180,13 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             subtitlesApplied.current = true;
             const index = pickSubtitle(next.tracks, getSettings().player.subtitleLanguage);
             if (index >= 0 && next.track !== index) send({ action: 'setTrack', index });
+          }
+          // Your preferred quality, once per server load when its qualities first show;
+          // what you pick in the panel afterwards stays.
+          if (!qualityApplied.current && next.qualities.length > 1) {
+            qualityApplied.current = true;
+            const want = pickQuality(next.qualities, getSettings().player.quality);
+            if (want && want !== next.quality) send({ action: 'setQuality', quality: want });
           }
           if (next.event === 'ended') callbacks.current.onEnded?.();
           break;
@@ -469,6 +479,8 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             selected: state?.track === i,
           })),
           subtitlesOff: (state?.track ?? -1) === -1,
+          qualities: state?.qualities ?? [],
+          quality: state?.quality ?? 'auto',
           speeds: SPEEDS,
           rate: state?.rate ?? 1,
           serverControls,
@@ -480,6 +492,7 @@ const PlayerView = forwardRef<PlayerHandle, PlayerViewProps>(function PlayerView
             pickServer(i);
           },
           pickTrack: (i) => send({ action: 'setTrack', index: i }),
+          pickQuality: (quality) => send({ action: 'setQuality', quality }),
           pickSpeed: (rate) => send({ action: 'setRate', rate }),
           setServerControls: (on) => {
             if (on !== serverControls) toggleServerControls();

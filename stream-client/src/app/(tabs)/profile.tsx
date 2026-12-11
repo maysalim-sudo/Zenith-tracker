@@ -147,6 +147,21 @@ export default function Profile() {
         />
       </StackRow>
     ),
+    quality: (
+      <StackRow key="quality" title="Video quality" subtitle="Picked on servers that offer a choice. Lower saves mobile data.">
+        <Segmented
+          label="Video quality"
+          value={s.player.quality}
+          onChange={(quality) => setSettings({ player: { quality } })}
+          options={[
+            { value: 'auto', label: 'Auto' },
+            { value: '1080p', label: '1080p' },
+            { value: '720p', label: '720p' },
+            { value: '480p', label: '480p' },
+          ]}
+        />
+      </StackRow>
+    ),
     gestures: (
       <Row
         key="gestures"

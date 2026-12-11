@@ -9,6 +9,8 @@ const MAX_SECONDS = 86400;
 const MAX_TRACKS = 50;
 const LABEL_MAX = 80;
 const LANGUAGE_MAX = 16;
+const MAX_QUALITIES = 12;
+const QUALITY = /^\d{3,4}p$/;
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -39,6 +41,8 @@ export function checkCommand(input: unknown): PlayerCommand | null {
       return typeof input.muted === 'boolean' ? { action: 'setMuted', muted: input.muted } : null;
     case 'setTrack':
       return Number.isInteger(input.index) && inRange(input.index, -1, MAX_TRACKS) ? { action: 'setTrack', index: input.index } : null;
+    case 'setQuality':
+      return input.quality === 'auto' || (typeof input.quality === 'string' && QUALITY.test(input.quality)) ? { action: 'setQuality', quality: input.quality } : null;
     case 'clean':
       return typeof input.on === 'boolean' ? { action: 'clean', on: input.on } : null;
     default:
@@ -49,7 +53,7 @@ export function checkCommand(input: unknown): PlayerCommand | null {
 /** A state from a player frame, cleaned, or null if anything about it is off. */
 export function checkState(input: unknown): PlayerState | null {
   if (!isObject(input)) return null;
-  const { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks, track } = input;
+  const { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks, track, qualities, quality } = input;
   if (event !== 'state' && event !== 'ended') return null;
   if (typeof playing !== 'boolean' || typeof buffering !== 'boolean' || typeof muted !== 'boolean') return null;
   if (!inRange(time, 0, MAX_SECONDS) || !inRange(duration, 0, MAX_SECONDS) || !inRange(buffered, 0, MAX_SECONDS)) return null;
@@ -63,7 +67,10 @@ export function checkState(input: unknown): PlayerState | null {
     cleanTracks.push(clean);
   }
   const showing = Number.isInteger(track) && (track as number) >= 0 && (track as number) < cleanTracks.length ? (track as number) : -1;
-  return { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks: cleanTracks, track: showing };
+  // Qualities are extra: a frame that sends none (or odd ones) still plays, just without the menu.
+  const cleanQualities = Array.isArray(qualities) && qualities.length <= MAX_QUALITIES ? qualities.filter((q): q is string => typeof q === 'string' && QUALITY.test(q)) : [];
+  const picked = typeof quality === 'string' && cleanQualities.includes(quality) ? quality : 'auto';
+  return { event, playing, buffering, time, duration, buffered, rate, volume, muted, tracks: cleanTracks, track: showing, qualities: cleanQualities, quality: picked };
 }
 
 /** Where the wrapper page claims to be (bridge.ts's WRAPPER_BASE_URL). */
