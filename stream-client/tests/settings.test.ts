@@ -82,3 +82,10 @@ test('unpinning removes the row everywhere', () => {
   assert.ok(!out.home.rows.includes('pin:a1'));
   assert.ok(!out.home.hidden.includes('pin:a1'));
 });
+
+test('adult titles are off unless saved on', () => {
+  assert.equal(DEFAULT_SETTINGS.adultTitles, false);
+  assert.equal(mergeSettings({}).adultTitles, false);
+  assert.equal(mergeSettings({ adultTitles: 'yes' }).adultTitles, false);
+  assert.equal(mergeSettings({ adultTitles: true }).adultTitles, true);
+});

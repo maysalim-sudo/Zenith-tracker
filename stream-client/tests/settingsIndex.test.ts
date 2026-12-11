@@ -25,7 +25,12 @@ test('nothing matches gives nothing', () => {
 });
 
 test('results keep group order', () => {
-  const order = ['Look', 'Home', 'Player', 'My List', 'Account'];
+  const order = ['Look', 'Home', 'Search', 'Player', 'My List', 'Account'];
   const groups = filterSettings('').map((e) => order.indexOf(e.group));
   assert.deepEqual(groups, [...groups].sort((a, b) => a - b));
+});
+
+test('hentai and nsfw find Adult titles', () => {
+  assert.ok(filterSettings('hentai').some((e) => e.id === 'adultTitles'));
+  assert.ok(filterSettings('NSFW').some((e) => e.id === 'adultTitles'));
 });

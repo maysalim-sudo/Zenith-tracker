@@ -28,6 +28,8 @@ export interface Settings {
   home: { rows: HomeRowKey[]; hidden: HomeRowKey[]; hero: HeroMode; pinned: PinnedRow[] };
   player: { gestures: boolean; autoplayNext: boolean; subtitleLanguage: string | null; resume: ResumeMode };
   listSort: ListSort;
+  /** Titles TMDB marks adult (like hentai) in Search, Browse and pinned rows. Off by default, kept on this phone only. */
+  adultTitles: boolean;
 }
 
 export type SettingsPatch = Partial<Omit<Settings, 'home' | 'player'>> & {
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   home: { rows: [...HOME_ROWS], hidden: ['myList'], hero: 'pick', pinned: [] },
   player: { gestures: true, autoplayNext: true, subtitleLanguage: null, resume: 'continue' },
   listSort: 'recent',
+  adultTitles: false,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -108,6 +111,7 @@ export function mergeSettings(saved: unknown): Settings {
       resume: oneOf(player.resume, ['continue', 'ask'] as const, d.player.resume),
     },
     listSort: oneOf(raw.listSort, ['recent', 'title', 'added'] as const, d.listSort),
+    adultTitles: bool(raw.adultTitles, d.adultTitles),
   };
 }
 

@@ -26,6 +26,7 @@ export default function Profile() {
   const [query, setQuery] = useState('');
   const [rowsOpen, setRowsOpen] = useState(false);
   const [askSignOut, setAskSignOut] = useState(false);
+  const [askAdult, setAskAdult] = useState(false);
   const [tracker, setTracker] = useState(false);
   useEffect(() => {
     Linking.canOpenURL(TRACKER).then(setTracker, () => setTracker(false));
@@ -91,6 +92,14 @@ export default function Profile() {
           ]}
         />
       </StackRow>
+    ),
+    adultTitles: (
+      <Row
+        key="adultTitles"
+        title="Adult titles"
+        subtitle="Shows titles marked 18+, like hentai, in Search and Browse. Only on this phone."
+        right={<Switch label="Adult titles" value={s.adultTitles} onValueChange={(on) => (on ? setAskAdult(true) : setSettings({ adultTitles: false }))} />}
+      />
     ),
     autoplayNext: (
       <Row
@@ -222,6 +231,17 @@ export default function Profile() {
       </ScrollView>
 
       <HomeRowsSheet visible={rowsOpen} onClose={() => setRowsOpen(false)} />
+      <Dialog
+        visible={askAdult}
+        title="Show adult titles?"
+        body="Titles marked 18+ will show in Search and Browse on this phone. Only turn this on if you're 18 or older."
+        yes="Show them"
+        no="Cancel"
+        onAnswer={(yes) => {
+          setAskAdult(false);
+          if (yes) setSettings({ adultTitles: true });
+        }}
+      />
       <Dialog
         visible={askSignOut}
         title="Sign out?"

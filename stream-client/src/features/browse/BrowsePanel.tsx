@@ -1,31 +1,32 @@
 import { Check, ChevronDown, Pin } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { browseLabel, COUNTRIES, GENRES, PRESETS, sameFilter, SORTS, withType, type BrowseFilter } from '@/lib/browse';
+import { browseLabel, COUNTRIES, GENRES, presetsFor, sameFilter, SORTS, TAGS, tagsFor, withType, type BrowseFilter } from '@/lib/browse';
 import { getSettings, pinFilter, setSettings, unpinRow, useSettings } from '@/store/settings';
 import { showSnack } from '@/store/snack';
 import { toast } from '@/store/toast';
 import { Chip, Group, Press, Row, Sheet, Txt } from '@/ui/kit';
 import { useTheme } from '@/ui/theme';
 
-type Picker = 'type' | 'country' | 'genre' | 'sort' | null;
+type Picker = 'type' | 'country' | 'genre' | 'tag' | 'sort' | null;
 interface Option {
   key: string;
   label: string;
 }
 
 /**
- * Browse's controls: one-tap quick picks (K-dramas, Anime…), four filters that
+ * Browse's controls: one-tap quick picks (K-dramas, Anime…), five filters that
  * open a picker each, and Pin to Home, which turns the filter into a Home row.
  */
 export function BrowsePanel({ filter, onChange, gutter }: { filter: BrowseFilter; onChange: (f: BrowseFilter) => void; gutter: number }) {
   const t = useTheme();
-  const { home } = useSettings();
+  const { home, adultTitles } = useSettings();
   const [picker, setPicker] = useState<Picker>(null);
   const pinned = home.pinned.find((p) => sameFilter(p.filter, filter));
 
   const country = COUNTRIES.find((c) => c.code === filter.country);
   const genre = GENRES[filter.type].find((g) => g.id === filter.genre);
+  const tag = TAGS.find((x) => x.key === filter.tag);
   const sort = SORTS.find((s) => s.key === filter.sort)!;
 
   const togglePin = () => {
@@ -68,6 +69,12 @@ export function BrowsePanel({ filter, onChange, gutter }: { filter: BrowseFilter
       selected: filter.genre ? String(filter.genre) : '',
       pick: (k) => onChange({ ...filter, genre: k ? Number(k) : null }),
     },
+    tag: {
+      title: 'Tag',
+      items: [{ key: '', label: 'Any tag' }, ...tagsFor(adultTitles).map((x) => ({ key: x.key, label: x.label }))],
+      selected: filter.tag ?? '',
+      pick: (k) => onChange({ ...filter, tag: (k || null) as BrowseFilter['tag'] }),
+    },
     sort: {
       title: 'Order',
       items: SORTS.map((s) => ({ key: s.key, label: s.label })),
@@ -80,7 +87,7 @@ export function BrowsePanel({ filter, onChange, gutter }: { filter: BrowseFilter
   return (
     <View style={{ gap: t.space.sm, paddingBottom: t.space.md, flexShrink: 0 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: t.space.sm, paddingHorizontal: gutter }}>
-        {PRESETS.map((p) => (
+        {presetsFor(adultTitles).map((p) => (
           <Chip key={p.id} label={p.label} selected={sameFilter(p.filter, filter)} onPress={() => onChange(p.filter)} />
         ))}
       </ScrollView>
@@ -88,6 +95,7 @@ export function BrowsePanel({ filter, onChange, gutter }: { filter: BrowseFilter
         <FilterButton label={filter.type === 'tv' ? 'Series' : 'Movies'} a11y="Series or movies" onPress={() => setPicker('type')} />
         <FilterButton label={country?.label ?? 'Anywhere'} a11y="Made in" active={!!country} onPress={() => setPicker('country')} />
         <FilterButton label={genre?.label ?? 'Any genre'} a11y="Genre" active={!!genre} onPress={() => setPicker('genre')} />
+        <FilterButton label={tag?.label ?? 'Any tag'} a11y="Tag" active={!!tag} onPress={() => setPicker('tag')} />
         <FilterButton label={sort.label} a11y="Order" onPress={() => setPicker('sort')} />
         <FilterButton label={pinned ? 'On Home' : 'Pin to Home'} a11y={pinned ? `Remove ${browseLabel(filter)} from Home` : `Pin ${browseLabel(filter)} to Home`} icon="pin" active={!!pinned} onPress={togglePin} />
       </ScrollView>

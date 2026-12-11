@@ -1,7 +1,7 @@
 // Every row on the settings page, so search can find it by its name or by
 // words people use for it. Pure, so tests run it.
 
-export type SettingGroup = 'Look' | 'Home' | 'Player' | 'My List' | 'Account';
+export type SettingGroup = 'Look' | 'Home' | 'Search' | 'Player' | 'My List' | 'Account';
 export type SettingId =
   | 'theme'
   | 'glass'
@@ -9,6 +9,7 @@ export type SettingId =
   | 'reduceMotion'
   | 'homeRows'
   | 'hero'
+  | 'adultTitles'
   | 'autoplayNext'
   | 'subtitleLanguage'
   | 'resume'
@@ -25,7 +26,7 @@ export interface SettingEntry {
   keywords: string[];
 }
 
-export const GROUPS: SettingGroup[] = ['Look', 'Home', 'Player', 'My List', 'Account'];
+export const GROUPS: SettingGroup[] = ['Look', 'Home', 'Search', 'Player', 'My List', 'Account'];
 
 export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'theme', group: 'Look', title: 'Theme', keywords: ['colour', 'color', 'icon', 'zenith', 'velvet', 'noir', 'dark', 'appearance', 'look'] },
@@ -34,6 +35,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'reduceMotion', group: 'Look', title: 'Reduce motion', keywords: ['animation', 'motion', 'accessibility', 'movement'] },
   { id: 'homeRows', group: 'Home', title: 'Home rows', keywords: ['order', 'rows', 'hide', 'show', 'trending', 'anime', 'continue', 'arrange'] },
   { id: 'hero', group: 'Home', title: 'Big poster at the top', keywords: ['hero', 'banner', 'header', 'pick'] },
+  { id: 'adultTitles', group: 'Search', title: 'Adult titles', keywords: ['18+', 'nsfw', 'hentai', 'ecchi', 'mature', 'explicit', 'browse', 'search'] },
   { id: 'autoplayNext', group: 'Player', title: 'Play next episode', keywords: ['autoplay', 'next', 'countdown', 'binge'] },
   { id: 'subtitleLanguage', group: 'Player', title: 'Subtitle language', keywords: ['subtitles', 'captions', 'language', 'cc'] },
   { id: 'resume', group: 'Player', title: 'Resume', keywords: ['continue', 'where you stopped', 'start over', 'position'] },

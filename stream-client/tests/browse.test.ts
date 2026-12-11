@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browseLabel, browsePath, PRESETS, readFilter, withType } from '../src/lib/browse.ts';
+import { browseLabel, browsePath, needsAdult, PRESETS, presetsFor, readFilter, tagsFor, withType } from '../src/lib/browse.ts';
 
 test('a quick pick keeps its own name', () => {
   assert.equal(browseLabel(PRESETS.find((p) => p.id === 'kdrama')!.filter), 'K-dramas');
@@ -25,4 +25,24 @@ test('saved filters are cleaned up', () => {
   assert.equal(readFilter(null), null);
   assert.equal(readFilter({ type: 'person' }), null);
   assert.deepEqual(readFilter({ type: 'tv', country: 'korea', genre: 999, sort: 'x' }), { type: 'tv', country: null, genre: null, sort: 'popular' });
+});
+
+test('a tag goes in the path and the name, adult only when asked', () => {
+  const ecchi = PRESETS.find((p) => p.id === 'ecchi')!.filter;
+  assert.equal(browsePath(ecchi, 1), '/catalog/browse?type=tv&sort=popular&page=1&country=JP&genre=16&tag=ecchi');
+  assert.equal(browsePath(ecchi, 1, true), '/catalog/browse?type=tv&sort=popular&page=1&country=JP&genre=16&tag=ecchi&adult=1');
+  assert.equal(browseLabel({ ...ecchi, sort: 'top' }), 'Top rated Japanese animation ecchi series');
+});
+
+test('adult picks and tags stay hidden until adult titles are on', () => {
+  assert.ok(!presetsFor(false).some((p) => p.id === 'hentai'));
+  assert.ok(presetsFor(false).some((p) => p.id === 'ecchi'));
+  assert.ok(presetsFor(true).some((p) => p.id === 'hentai'));
+  assert.deepEqual(tagsFor(false).map((t) => t.key), ['ecchi']);
+  assert.equal(needsAdult({ type: 'tv', country: null, genre: null, sort: 'popular', tag: 'hentai' }), true);
+});
+
+test('a saved tag is kept, an unknown one dropped', () => {
+  assert.equal(readFilter({ type: 'tv', sort: 'popular', tag: 'ecchi' })?.tag, 'ecchi');
+  assert.equal(readFilter({ type: 'tv', sort: 'popular', tag: 'gore' })?.tag, undefined);
 });

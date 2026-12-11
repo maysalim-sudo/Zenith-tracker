@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { type ListName, useBrowse, useCatalogList, useForYou } from '@/data/catalog';
-import type { BrowseFilter } from '@/lib/browse';
+import { needsAdult, type BrowseFilter } from '@/lib/browse';
 import { useLibrary, useLibraryActions, useUpNext } from '@/data/library';
 import { useRecentPositions } from '@/data/positions';
 import { ContinueRail } from '@/features/home/ContinueRail';
@@ -129,7 +129,10 @@ export default function Home() {
 }
 
 function BrowseRail({ title, filter }: { title: string; filter: BrowseFilter }) {
-  const q = useBrowse(filter);
+  const adult = useSettings().adultTitles;
+  // An adult row (like Hentai) stays off Home while adult titles are off.
+  const q = useBrowse(filter, adult || !needsAdult(filter));
+  if (!adult && needsAdult(filter)) return null;
   const items = flat(q.data?.pages);
   // A pinned filter with nothing in it stays hidden, like the other rows.
   if (!q.isPending && items.length === 0) return null;

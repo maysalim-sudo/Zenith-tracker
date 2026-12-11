@@ -4,7 +4,8 @@ import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type ListName, useBrowse, useCatalogList, useForYou, useSearch } from '@/data/catalog';
 import { BrowsePanel } from '@/features/browse/BrowsePanel';
-import { DEFAULT_FILTER, PRESETS, type BrowseFilter } from '@/lib/browse';
+import { DEFAULT_FILTER, needsAdult, PRESETS, type BrowseFilter } from '@/lib/browse';
+import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/data/library';
 import { PosterCard, PosterCardSkeleton } from '@/features/home/PosterCard';
 import { useGrid } from '@/features/home/useGrid';
@@ -49,7 +50,10 @@ export default function Search() {
   const noPicks = picks.data?.pages[0]?.empty === true || picks.isError;
   const list = useCatalogList(chip === 'best' || chip === 'browse' ? 'trending' : LIST_FOR[chip]);
   // Browse opens on K-dramas the first time: one tap from a quick pick to anything else.
-  const [filter, setFilter] = useState<BrowseFilter>(PRESETS[0]?.filter ?? DEFAULT_FILTER);
+  const [picked, setFilter] = useState<BrowseFilter>(PRESETS[0]?.filter ?? DEFAULT_FILTER);
+  const adult = useSettings().adultTitles;
+  // Turning adult titles off while an adult filter is up goes back to the first quick pick.
+  const filter = !adult && needsAdult(picked) ? (PRESETS[0]?.filter ?? DEFAULT_FILTER) : picked;
   const browsing = !searching && chip === 'browse';
   const browse = useBrowse(filter, browsing);
   const showingPicks = !searching && chip === 'best' && !noPicks;

@@ -3,12 +3,23 @@
 
 export type BrowseType = 'tv' | 'movie';
 export type BrowseSort = 'popular' | 'top' | 'new';
+export type BrowseTag = 'ecchi' | 'hentai';
 export interface BrowseFilter {
   type: BrowseType;
   country: string | null; // where it's made, ISO 3166 code
   genre: number | null; // TMDB genre id for that type
   sort: BrowseSort;
+  tag?: BrowseTag | null; // a TMDB keyword the server knows; missing means none
 }
+
+/** Tags Browse offers. Adult ones show only with Settings › Adult titles on. */
+export const TAGS: { key: BrowseTag; label: string; adult: boolean }[] = [
+  { key: 'ecchi', label: 'Ecchi', adult: false },
+  { key: 'hentai', label: 'Hentai', adult: true },
+];
+
+/** True when the filter only makes sense with adult titles shown. */
+export const needsAdult = (f: BrowseFilter) => TAGS.some((t) => t.adult && t.key === f.tag);
 
 export const DEFAULT_FILTER: BrowseFilter = { type: 'tv', country: null, genre: null, sort: 'popular' };
 
@@ -86,10 +97,16 @@ export const PRESETS: { id: string; label: string; filter: BrowseFilter }[] = [
   { id: 'turkish', label: 'Turkish series', filter: { type: 'tv', country: 'TR', genre: null, sort: 'popular' } },
   { id: 'bollywood', label: 'Bollywood', filter: { type: 'movie', country: 'IN', genre: null, sort: 'popular' } },
   { id: 'spanish', label: 'Spanish series', filter: { type: 'tv', country: 'ES', genre: null, sort: 'popular' } },
+  { id: 'ecchi', label: 'Ecchi', filter: { type: 'tv', country: 'JP', genre: 16, sort: 'popular', tag: 'ecchi' } },
+  { id: 'hentai', label: 'Hentai', filter: { type: 'tv', country: null, genre: null, sort: 'popular', tag: 'hentai' } },
 ];
 
+/** The quick picks and tags someone sees: adult ones only with adult titles on. */
+export const presetsFor = (adult: boolean) => PRESETS.filter((p) => adult || !needsAdult(p.filter));
+export const tagsFor = (adult: boolean) => TAGS.filter((t) => adult || !t.adult);
+
 export const sameFilter = (a: BrowseFilter, b: BrowseFilter) =>
-  a.type === b.type && a.country === b.country && a.genre === b.genre && a.sort === b.sort;
+  a.type === b.type && a.country === b.country && a.genre === b.genre && a.sort === b.sort && (a.tag ?? null) === (b.tag ?? null);
 
 /** Switching between series and movies keeps the genre only when the other type has it. */
 export function withType(f: BrowseFilter, type: BrowseType): BrowseFilter {
@@ -103,14 +120,17 @@ export function browseLabel(f: BrowseFilter): string {
   if (preset) return preset.label;
   const country = COUNTRIES.find((c) => c.code === f.country)?.adj;
   const genre = GENRES[f.type].find((g) => g.id === f.genre)?.label.toLowerCase();
+  const tag = TAGS.find((t) => t.key === f.tag)?.label.toLowerCase();
   const sort = f.sort === 'top' ? 'Top rated' : f.sort === 'new' ? 'New' : 'Popular';
-  return [sort, country, genre, f.type === 'tv' ? 'series' : 'movies'].filter(Boolean).join(' ');
+  return [sort, country, genre, tag, f.type === 'tv' ? 'series' : 'movies'].filter(Boolean).join(' ');
 }
 
-export function browsePath(f: BrowseFilter, page: number): string {
+export function browsePath(f: BrowseFilter, page: number, adult = false): string {
   const q = [`type=${f.type}`, `sort=${f.sort}`, `page=${page}`];
   if (f.country) q.push(`country=${f.country}`);
   if (f.genre) q.push(`genre=${f.genre}`);
+  if (f.tag) q.push(`tag=${f.tag}`);
+  if (adult) q.push('adult=1');
   return `/catalog/browse?${q.join('&')}`;
 }
 
@@ -123,5 +143,6 @@ export function readFilter(v: unknown): BrowseFilter | null {
   const country = typeof o.country === 'string' && /^[A-Z]{2}$/.test(o.country) ? o.country : null;
   const genre = typeof o.genre === 'number' && GENRES[type].some((g) => g.id === o.genre) ? o.genre : null;
   const sort = o.sort === 'top' || o.sort === 'new' ? o.sort : 'popular';
-  return { type, country, genre, sort };
+  const tag = TAGS.find((t) => t.key === o.tag)?.key;
+  return tag ? { type, country, genre, sort, tag } : { type, country, genre, sort };
 }
